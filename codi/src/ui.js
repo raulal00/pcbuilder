@@ -274,6 +274,7 @@
   }
 
   /* ---- pestanyes ---- */
+  let no3D = false; // sense WebGL o sense motor: es queda el plànol
   const TAB_ALL = ['parts', 'budget', 'report', 'audit', 'view', 'docs', 'help'];
   function renderTab() {
     if (state.tab === 'audit' || state.tab === 'report') lastReview = state.tab;
@@ -1303,7 +1304,7 @@
       b('page', 'view', 'Més', 'view', state.tab === 'view')
     }</div>`;
     $('quick').scrollLeft = x;
-    $('quick').hidden = guide >= 0;
+    $('quick').hidden = guide >= 0 || no3D;
     $('big').title = document.body.classList.contains('big') ? 'Mostra el panell' : 'Amplia la vista';
     // Llegenda del que hi ha activat, i control de separació
     const L = [];
@@ -1408,7 +1409,7 @@
   function renderGuide() {
     const el = $('guide');
     el.hidden = guide < 0;
-    $('quick').hidden = guide >= 0;
+    $('quick').hidden = guide >= 0 || no3D;
     if (guide < 0) return;
     const s = GUIDE[guide],
       last = guide === GUIDE.length - 1;
@@ -2426,6 +2427,7 @@
       };
       document.head.append(s);
     });
+
   async function start3D() {
     if (!window.THREE)
       for (const u of [
@@ -2441,7 +2443,8 @@
     const fail = why => {
       api = null;
       $('scene').hidden = true;
-      ['views', 'quick', 'big', 'nav', 'over'].forEach(k => {
+      no3D = true;
+      ['quick', 'big', 'nav', 'over'].forEach(k => {
         $(k).hidden = true;
       });
       $('load').hidden = false;

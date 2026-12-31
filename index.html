@@ -213,6 +213,7 @@ input[type=range]{width:100%;height:34px;margin:0;accent-color:var(--accent);bac
   #over{left:9px;bottom:86px;width:calc(100% - 18px)}body[data-page] #over,body[data-step] #over{bottom:22px}#card{padding:10px 13px;width:100%}#nav{right:9px;top:58px;gap:6px}#nav .zm{display:none}#cube{width:62px;height:62px;transform:scale(.88)}#card p{display:none}#card .row{margin-top:7px}#card .btn{min-height:40px}
   #guide{left:9px;bottom:22px;width:calc(100% - 18px);padding:10px 13px}#guide p{font-size:14px}
   dialog{margin:auto 0 0;width:100%;max-width:none;max-height:calc(100dvh - 44px);border-radius:18px 18px 0 0;padding-bottom:env(safe-area-inset-bottom)}@media(prefers-reduced-motion:no-preference){dialog[open]{animation:up .22s ease-out}@keyframes up{from{transform:translateY(40px)}}}
+  #toast{bottom:calc(72px + env(safe-area-inset-bottom))}body[data-step] #toast{bottom:calc(138px + env(safe-area-inset-bottom))}
   header{padding:4px 8px 4px 12px;min-height:52px}header .wide{display:none}header h1{font-size:18px}
   #btn-search span{display:none}#btn-search{width:42px;padding:0!important;justify-content:center;background:none!important;min-width:0!important}
 }
@@ -22445,6 +22446,7 @@ function initGrip() {
   }
 
   /* ---- pestanyes ---- */
+  let no3D = false; // sense WebGL o sense motor: es queda el plànol
   const TAB_ALL = ['parts', 'budget', 'report', 'audit', 'view', 'docs', 'help'];
   function renderTab() {
     if (state.tab === 'audit' || state.tab === 'report') lastReview = state.tab;
@@ -23441,7 +23443,7 @@ function initGrip() {
       b('page', 'view', $T[1808], 'view', state.tab === 'view')
     }</div>`;
     $('quick').scrollLeft = x;
-    $('quick').hidden = guide >= 0;
+    $('quick').hidden = guide >= 0 || no3D;
     $('big').title = document.body.classList.contains('big') ? $T[1809] : $T[1810];
     // Llegenda del que hi ha activat, i control de separació
     const L = [];
@@ -23546,7 +23548,7 @@ function initGrip() {
   function renderGuide() {
     const el = $('guide');
     el.hidden = guide < 0;
-    $('quick').hidden = guide >= 0;
+    $('quick').hidden = guide >= 0 || no3D;
     if (guide < 0) return;
     const s = GUIDE[guide],
       last = guide === GUIDE.length - 1;
@@ -24564,6 +24566,7 @@ function initGrip() {
       };
       document.head.append(s);
     });
+
   async function start3D() {
     if (!window.THREE)
       for (const u of [
@@ -24579,7 +24582,8 @@ function initGrip() {
     const fail = why => {
       api = null;
       $('scene').hidden = true;
-      ['views', 'quick', 'big', 'nav', 'over'].forEach(k => {
+      no3D = true;
+      ['quick', 'big', 'nav', 'over'].forEach(k => {
         $(k).hidden = true;
       });
       $('load').hidden = false;
