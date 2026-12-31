@@ -427,9 +427,9 @@ const L_CA = [
 " × PCIe 8 pins",
 "l'alçada de la targeta sobre la placa",
 "el consum i el soroll",
+"el soroll",
 "el gruix del radiador amb ventiladors",
 "l'amplada i el fons del dissipador",
-"el soroll",
 "Peça pròpia",
 "versió RS-R ARGB, amb 3 ventiladors",
 "sense ventiladors",
@@ -1255,6 +1255,8 @@ const L_CA = [
 " peces, cap de repetida.",
 "Mides dins del que és possible",
 "Totes les peces compleixen els límits de l'esquema.",
+"Catàleg actualitzable",
+" peces llegides, cap de rebutjada.",
 "n'hi ha ",
 " i n'hi hauria d'haver ",
 " peces importades.",
@@ -2281,9 +2283,9 @@ const L_ES = [
 " × PCIe 8 pines",
 "la altura de la tarjeta sobre la placa",
 "el consumo y el ruido",
+"el ruido",
 "el grosor del radiador con ventiladores",
 "la anchura y el fondo del disipador",
-"el ruido",
 "Pieza propia",
 "versión RS-R ARGB, con 3 ventiladores",
 "sin ventiladores",
@@ -3109,6 +3111,8 @@ const L_ES = [
 " piezas, ninguna repetida.",
 "Medidas dentro de lo posible",
 "Todas las piezas cumplen los límites del esquema.",
+"Catálogo actualizable",
+" piezas leídas, ninguna rechazada.",
 "hay ",
 " y debería haber ",
 " piezas importadas.",
@@ -9967,8 +9971,8 @@ const MK = {
   fan:o => ({ id:o.id, name:o.name, b:o.b, S:o.S || 120, th:o.th, cfm:o.cfm, mm:o.mm || 2.2, db:o.db, rgb:!!o.rgb, color:o.light ? 0xe6e7ea : /noctua/i.test(o.name) && !/chromax/i.test(o.name) ? 0x7a5a45 : 0x1d1f22, est:[] }),
   cooler(o) {
     const fan = /noctua/i.test(o.name) && !/chromax/i.test(o.name) ? 0x7a5a45 : 0x1b1c1f, base = { id:o.id, name:o.name, b:o.b, mask:o.mask || 0, db:o.db || 28, fan }, est = [];
-    if (o.type === 'aio') { const [L, W] = { 240:[277,120], 280:[317,140], 360:[397,120] }[o.size]; if (!o.T) est.push($T[164]); const T = o.T || 52, k = T >= 60 ? .007 : 0; return { ...base, type:'aio', size:o.size, L, W, T, H:55, r:{ 240:.16, 280:.145, 360:.13 }[o.size] - k, cap:{ 240:235, 280:270, 360:310 }[o.size] + k*2000, ...(o.cap ? { cap:o.cap } : null), est }; }
-    if (!o.W) est.push($T[165]); if (!o.db) est.push($T[166]);
+    if (o.type === 'aio') { const [L, W] = { 240:[277,120], 280:[317,140], 360:[397,120] }[o.size]; if (!o.db) est.push($T[164]); if (!o.T) est.push($T[165]); const T = o.T || 52, k = T >= 60 ? .007 : 0; return { ...base, type:'aio', size:o.size, L, W, T, H:55, r:{ 240:.16, 280:.145, 360:.13 }[o.size] - k, cap:{ 240:235, 280:270, 360:310 }[o.size] + k*2000, ...(o.cap ? { cap:o.cap } : null), est }; }
+    if (!o.W) est.push($T[166]); if (!o.db) est.push($T[164]);
     if (o.type === 'low') { const small = o.H < 50, s = o.W || (small ? 95 : o.H > 100 ? 140 : 120); return { ...base, type:'low', L:o.L || s, W:s, H:o.H, off:0, clr:small ? 99 : 40, r:o.H < 40 ? .55 : o.H < 50 ? .45 : o.H < 60 ? .4 : o.H < 70 ? .36 : .33, cap:o.H < 40 ? 70 : o.H < 50 ? 90 : o.H < 60 ? 100 : o.H < 70 ? 115 : 130, ...(o.cap ? { cap:o.cap } : null), est }; }
     const two = o.towers === 2, big = o.H >= 163, sm = o.H < 135;
     return { ...base, type:'tower', towers:two ? 2 : 1, L:o.L || (two ? (big ? 145 : 135) : sm ? 72 : big ? 88 : 78), W:o.W || (sm ? 96 : big ? 142 : 125), H:o.H, off:two ? -5 : 0, clr:two ? 42 : 99, raise:two, r:two ? (big ? .17 : .182) : sm ? .3 : big ? .2 : .22, cap:two ? (big ? 255 : 235) : sm ? 110 : big ? 205 : 180, ...(o.cap ? { cap:o.cap } : null), est };
@@ -15457,25 +15461,26 @@ async function selfTest(step = () => {}) {
   }
   {
     const n = Object.values(FULL || CATALOG).reduce((a, l) => a + l.filter(x => x.ext).length, 0);
-    T('Base ampliada completa', n === DB.n - OUT ? [] : [`${$T[992]}${n}${$T[993]}${DB.n - OUT}`], `${n.toLocaleString($T[181])}${$T[994]}`);
+    T($T[992], [...baseCat().bad, ...offCat().bad], `${offCat().peces.length}${$T[993]}`);
+    T('Base ampliada completa', n === DB.n - OUT ? [] : [`${$T[994]}${n}${$T[995]}${DB.n - OUT}`], `${n.toLocaleString($T[181])}${$T[996]}`);
   }
   await wait();
-  step($T[995]);
+  step($T[997]);
   {
     const bad = [];
     CATALOG.case.forEach(c => {
-      if (!PSU_POS[c.id] || !PSU_POS[c.id].length) bad.push(`${c.name}${$T[996]}`);
-      if (!c.vent || !Object.keys(c.vent).length) bad.push(`${c.name}${$T[997]}`);
+      if (!PSU_POS[c.id] || !PSU_POS[c.id].length) bad.push(`${c.name}${$T[998]}`);
+      if (!c.vent || !Object.keys(c.vent).length) bad.push(`${c.name}${$T[999]}`);
       Object.keys(c.vent || {}).forEach(k => {
-        if (!POS_NAME[k]) bad.push(`${c.name}${$T[998]}${k}${$T[999]}`);
+        if (!POS_NAME[k]) bad.push(`${c.name}${$T[1000]}${k}${$T[1001]}`);
       });
       Object.values(c.inc || {}).forEach(v => {
-        if (!STOCK[v[2]]) bad.push(`${c.name}${$T[1000]}${v[2]}»`);
+        if (!STOCK[v[2]]) bad.push(`${c.name}${$T[1002]}${v[2]}»`);
       });
     });
     Object.entries(PRICES).forEach(([r, o]) =>
       Object.keys(o).forEach(id => {
-        if (!byId(r, id)) bad.push(`${$T[1001]}${r}:${id}${$T[1002]}`);
+        if (!byId(r, id)) bad.push(`${$T[1003]}${r}:${id}${$T[1004]}`);
       })
     );
     Object.entries(TEMPLATES).forEach(([k, t]) =>
@@ -15483,7 +15488,7 @@ async function selfTest(step = () => {}) {
         if (!byId(r === 'fan14' ? 'fan' : r, t[r])) bad.push(`plantilla ${k}: ${r}`);
       })
     );
-    T($T[1003], bad, $T[1004]);
+    T($T[1005], bad, $T[1006]);
   }
   {
     const bad = [];
@@ -15491,7 +15496,7 @@ async function selfTest(step = () => {}) {
       const q = priceOfPart(r, x);
       if (!num(q.eur) || q.eur < 0) bad.push(x.name);
     });
-    T($T[1005], bad, `${all.filter(([r, x]) => priceOfPart(r, x).eur > 0).length.toLocaleString($T[181])}${$T[1006]}`);
+    T($T[1007], bad, `${all.filter(([r, x]) => priceOfPart(r, x).eur > 0).length.toLocaleString($T[181])}${$T[1008]}`);
   }
   {
     const bad = [],
@@ -15499,19 +15504,19 @@ async function selfTest(step = () => {}) {
     [...new Set(used)].forEach(k => {
       if (!INFO[k]) bad.push(k);
     });
-    GUIDE.length === STEP_X.length || bad.push($T[1007]);
-    T($T[1008], bad, `${Object.keys(INFO).length}${$T[1009]}`);
+    GUIDE.length === STEP_X.length || bad.push($T[1009]);
+    T($T[1010], bad, `${Object.keys(INFO).length}${$T[1011]}`);
   }
   {
     const bad = [];
-    if (JSON.stringify(cleanOwn(JSON.parse(JSON.stringify(OWN)))) !== JSON.stringify(OWN)) bad.push($T[1010]);
+    if (JSON.stringify(cleanOwn(JSON.parse(JSON.stringify(OWN)))) !== JSON.stringify(OWN)) bad.push($T[1012]);
     if (spaceFit({ L: 400, W: 200, H: 300 }, { w: 250, h: 370, d: 480, kind: 'shelf' }).level !== 'ok' || spaceFit({ L: 400, W: 200, H: 300 }, { w: 199, h: 0, d: 0, kind: 'shelf' }).level !== 'crit') bad.push('espai');
     const s = adapt({ ...TEMPLATES.workstation, case: 'ch260' }, ['case']);
-    if (solve(s).crit || s.case !== 'ch260') bad.push($T[1011]);
-    T($T[1012], bad, $T[1013]);
+    if (solve(s).crit || s.case !== 'ch260') bad.push($T[1013]);
+    T($T[1014], bad, $T[1015]);
   }
   await wait();
-  step($T[1014]);
+  step($T[1016]);
   {
     const bad = [],
       heat = [],
@@ -15529,12 +15534,12 @@ async function selfTest(step = () => {}) {
       const t = thermal(p, 'game', 24, { quick: true });
       if (![t.cpu, t.gpu, t.noise, t.inn].every(num) || Math.abs(t.closure - 1) > 0.01) heat.push(c.name);
       if (n % 40 === 0) {
-        step(`${$T[1015]}${n} de ${CATALOG.case.length}`);
+        step(`${$T[1017]}${n} de ${CATALOG.case.length}`);
         await wait();
       }
     }
-    T($T[1016], bad, `${n}${$T[1017]}`);
-    T($T[506], heat, $T[1018]);
+    T($T[1018], bad, `${n}${$T[1019]}`);
+    T($T[506], heat, $T[1020]);
   }
   {
     const bad = [];
@@ -15550,7 +15555,7 @@ async function selfTest(step = () => {}) {
           )
         )
       );
-    T($T[1019], bad, $T[1020]);
+    T($T[1021], bad, $T[1022]);
   }
   {
     const bad = [],
@@ -15563,18 +15568,18 @@ async function selfTest(step = () => {}) {
             r = p.dr,
             bx = p.drives.filter(d => d.box).map(d => d.box);
           if ([r.m2, r.sata, r.big, r.small].some(q => !(q.used <= q.n)) || p.drives.length !== L.length + 1 || p.drives.some(d => d.ok !== !d.why)) bad.push(`${c.name}, ${m}`);
-          if (bx.some((a, i) => bx.slice(i + 1).some(b => overlap(a, b)))) bad.push(`${c.name}, ${m}${$T[1021]}`);
+          if (bx.some((a, i) => bx.slice(i + 1).some(b => overlap(a, b)))) bad.push(`${c.name}, ${m}${$T[1023]}`);
         })
       );
-    T('Discos', bad, $T[1022]);
+    T('Discos', bad, $T[1024]);
   }
   {
     const bad = [];
     Object.entries(TEMPLATES).forEach(([k, t]) => {
       const p = solve(t);
-      if (k === 'broken' ? !p.crit : p.crit) bad.push(`${t.label}: ${p.crit}${$T[1023]}`);
+      if (k === 'broken' ? !p.crit : p.crit) bad.push(`${t.label}: ${p.crit}${$T[1025]}`);
     });
-    T($T[1024], bad, $T[1025]);
+    T($T[1026], bad, $T[1027]);
   }
   {
     const bad = [];
@@ -15582,13 +15587,13 @@ async function selfTest(step = () => {}) {
       const z = new Uint8Array(await (await xlsx([{ n: 'a', w: [10], r: [[1, 'b', { f: 'A1*2', v: 2 }]] }])).arrayBuffer());
       if (z[0] !== 80 || z[1] !== 75) bad.push('Excel');
       if (crc32(utf8('123456789')) !== 0xcbf43926) bad.push('suma de control');
-      if (openable(shareCode()) !== JSON.stringify(config())) bad.push($T[1026]);
+      if (openable(shareCode()) !== JSON.stringify(config())) bad.push($T[1028]);
       const u = buildPdf({ ...DOC_DEFAULT, sec: ['wiring'], P, t: temps(), budget: budget(state, P), shots: {}, conn: connRows(P), parts: [], load: '', date: '' });
       if (String.fromCharCode(...u.slice(0, 5)) !== '%PDF-') bad.push('PDF');
     } catch (e) {
       bad.push(e.message);
     }
-    T($T[755], bad, $T[1027]);
+    T($T[755], bad, $T[1029]);
   }
   return out;
 }
@@ -15645,27 +15650,27 @@ function savings() {
 
 /* ---- cerca global: peces, ajudes i accions ---- */
 const COMMANDS = [
-  [$T[1028], 'wiz', '0'],
-  [$T[1029], 'gospace', ''],
-  [$T[1030], 'prefs', ''],
-  [$T[1031], 'steps', ''],
-  [$T[1032], 'sheet', ''],
+  [$T[1030], 'wiz', '0'],
+  [$T[1031], 'gospace', ''],
+  [$T[1032], 'prefs', ''],
+  [$T[1033], 'steps', ''],
+  [$T[1034], 'sheet', ''],
   [$T[745], 'goown', ''],
   ['Informe en PDF', 'save', 'pdf'],
   [$T[722], 'save', 'all'],
-  [$T[1033], 'save', 'xlsx'],
-  [$T[1034], 'guide', '0'],
-  [$T[1035], 'best', ''],
-  [$T[1036], 'godisk', ''],
-  [$T[1037], 'fix', ''],
+  [$T[1035], 'save', 'xlsx'],
+  [$T[1036], 'guide', '0'],
+  [$T[1037], 'best', ''],
+  [$T[1038], 'godisk', ''],
+  [$T[1039], 'fix', ''],
   [$T[699], 'tog', 'thermalMode'],
   [$T[701], 'tog', 'showFlow'],
   [$T[761], 'tog', 'xray'],
   [$T[705], 'tog', 'showDims'],
-  [$T[1038], 'measure', ''],
+  [$T[1040], 'measure', ''],
   ['Gira sola', 'turn', ''],
   [$T[953], 'tab', 'docs'],
-  [$T[1039], 'help', 'bd'],
+  [$T[1041], 'help', 'bd'],
   [$T[731], 'help', 'test']
 ];
 function searchAll(q) {
@@ -15688,7 +15693,7 @@ function searchAll(q) {
   const h =
     cmd
       .slice(0, 5)
-      .map(([t, a, v]) => `<button type="button" class="sr" data-act="srun" data-k="${a}" data-v="${v}"><b>${t}${$T[1040]}`)
+      .map(([t, a, v]) => `<button type="button" class="sr" data-act="srun" data-k="${a}" data-v="${v}"><b>${t}${$T[1042]}`)
       .join('') +
     parts
       .map(
@@ -15702,9 +15707,9 @@ function searchAll(q) {
       )
       .join('') +
     (inf.length
-      ? `${$T[1041]}${inf.map(([k, v]) => `<button type="button" class="sr" data-act="help" data-v="${k}"><b>${v[0]}</b><small>${esc(v[1].slice(0, 90))}…</small></button>`).join('')}`
+      ? `${$T[1043]}${inf.map(([k, v]) => `<button type="button" class="sr" data-act="help" data-v="${k}"><b>${v[0]}</b><small>${esc(v[1].slice(0, 90))}…</small></button>`).join('')}`
       : '');
-  return h || `${$T[1042]}${esc(q)}${$T[1043]}`;
+  return h || `${$T[1044]}${esc(q)}${$T[1045]}`;
 }
 
 /* ---- pestanya d'ajuda ---- */
@@ -15728,26 +15733,26 @@ const helpList = () => {
         .join('')}</details>`;
     }).join('');
   }
-  return L.length ? L.map(helpItem).join('') : $T[1044];
+  return L.length ? L.map(helpItem).join('') : $T[1046];
 };
 const impHtml = () => {
   if (!imp) return '';
   const ok = imp.filter(r => !r.err),
     bad = imp.filter(r => r.err);
-  return `<p style="margin-top:10px"><b>${ok.length === 1 ? $T[1045] : `${ok.length}${$T[1046]}`}</b>${bad.length ? `, ${bad.length}${$T[1047]}` : ''}</p>${ok
+  return `<p style="margin-top:10px"><b>${ok.length === 1 ? $T[1047] : `${ok.length}${$T[1048]}`}</b>${bad.length ? `, ${bad.length}${$T[1049]}` : ''}</p>${ok
     .slice(0, 6)
     .map(r => `<p class="note">${ROLES[r.role]}: ${esc(r.d.name)}</p>`)
-    .join('')}${ok.length > 6 ? `<p class="note">i ${ok.length - 6}${$T[1048]}` : ''}${bad
+    .join('')}${ok.length > 6 ? `<p class="note">i ${ok.length - 6}${$T[1050]}` : ''}${bad
     .slice(0, 12)
-    .map(r => `${$T[1049]}${r.n}${r.name ? `, ${esc(r.name)}` : ''}</b> ${esc(r.err)}</p>`)
+    .map(r => `${$T[1051]}${r.n}${r.name ? `, ${esc(r.name)}` : ''}</b> ${esc(r.err)}</p>`)
     .join(
       ''
-    )}${ok.length ? `${$T[1053]}${ok.length === 1 ? $T[1050] : `${$T[1051]}${ok.length}${$T[1052]}`}</button></div>` : ''}`;
+    )}${ok.length ? `${$T[1055]}${ok.length === 1 ? $T[1052] : `${$T[1053]}${ok.length}${$T[1054]}`}</button></div>` : ''}`;
 };
 function renderHelp() {
   const mine = state.custom,
     f = FORM[tplRole];
-  $('tab-help').innerHTML = `${$T[1072]}${HOWTO.map(([t, L]) => `<details class="hq"><summary>${t}</summary><ol>${L.map(x => `<li>${x}</li>`).join('')}</ol></details>`).join('')}${$T[1073]}${INFO.navega[1]}${$T[1074]}${SHORTCUTS.map(([k, t]) => `<div><dt>${k}</dt><dd>${t}</dd></div>`).join('')}${$T[1075]}${Object.keys(INFO).length}${$T[1076]}${esc(helpQ)}"></div><div id="help-list">${helpList()}${$T[1077]}${I('bd')}</h2><p class="note" style="margin-bottom:10px">${PART_ROLES.map(r => `${CATALOG[r].length.toLocaleString($T[181])} ${{ case: $T[1054], mobo: $T[1055], cpu: $T[1056], cooler: $T[1057], gpu: $T[1058], ram: $T[1059], psu: $T[1060], storage: 'SSD', fan: $T[1061] }[r]}`).join(', ')}${$T[1078]}${opts(Object.fromEntries(PART_ROLES.map(r => [r, ROLES[r]])), tplRole)}${$T[1079]}${tplRole}${$T[1080]}${f
+  $('tab-help').innerHTML = `${$T[1074]}${HOWTO.map(([t, L]) => `<details class="hq"><summary>${t}</summary><ol>${L.map(x => `<li>${x}</li>`).join('')}</ol></details>`).join('')}${$T[1075]}${INFO.navega[1]}${$T[1076]}${SHORTCUTS.map(([k, t]) => `<div><dt>${k}</dt><dd>${t}</dd></div>`).join('')}${$T[1077]}${Object.keys(INFO).length}${$T[1078]}${esc(helpQ)}"></div><div id="help-list">${helpList()}${$T[1079]}${I('bd')}</h2><p class="note" style="margin-bottom:10px">${PART_ROLES.map(r => `${CATALOG[r].length.toLocaleString($T[181])} ${{ case: $T[1056], mobo: $T[1057], cpu: $T[1058], cooler: $T[1059], gpu: $T[1060], ram: $T[1061], psu: $T[1062], storage: 'SSD', fan: $T[1063] }[r]}`).join(', ')}${$T[1080]}${opts(Object.fromEntries(PART_ROLES.map(r => [r, ROLES[r]])), tplRole)}${$T[1081]}${tplRole}${$T[1082]}${f
         .map(
           ([k, l, t]) =>
             `<tr><td>${k}</td><td>${l}</td><td>${
@@ -15761,23 +15766,23 @@ function renderHelp() {
             }${t.opt ? ' (opcional)' : ''}</td></tr>`
         )
         .join('')}</tbody></table></div></details>
-      <div class="row">${docBtn('tplsave', $T[1062])}${docBtn('tplcopy', $T[1063])}${I('plantilla')}${$T[1081]}${docBtn('impchk', $T[1064])}${docBtn('impfile', $T[1065])}</div><input type="file" id="imp-file" accept=".csv,.json,.txt,text/csv,application/json,text/plain" hidden><div id="imp-out">${impHtml()}</div>
+      <div class="row">${docBtn('tplsave', $T[1064])}${docBtn('tplcopy', $T[1065])}${I('plantilla')}${$T[1083]}${docBtn('impchk', $T[1066])}${docBtn('impfile', $T[1067])}</div><input type="file" id="imp-file" accept=".csv,.json,.txt,text/csv,application/json,text/plain" hidden><div id="imp-out">${impHtml()}</div>
       ${
         mine.length
-          ? `${$T[1069]}${mine.length})</h3>${mine
+          ? `${$T[1071]}${mine.length})</h3>${mine
               .slice(0, 60)
               .map(
                 x =>
-                  `<div class="dr"><div><b>${esc(x.d.name)}</b><small>${ROLES[x.role]}</small></div><div class="db">${docBtn('editpart', $T[1066], x.id)}${docBtn('delmine', $T[1067], x.id)}</div></div>`
+                  `<div class="dr"><div><b>${esc(x.d.name)}</b><small>${ROLES[x.role]}</small></div><div class="db">${docBtn('editpart', $T[1068], x.id)}${docBtn('delmine', $T[1069], x.id)}</div></div>`
               )
-              .join('')}<div class="row">${docBtn('minesave', $T[1068])}</div>`
+              .join('')}<div class="row">${docBtn('minesave', $T[1070])}</div>`
           : ''
-      }${$T[1082]}${I('autotest')}</h2><div class="row" style="margin:0">${docBtn('test', $T[1070])}</div><div id="test-out">${testHtml()}${$T[1083]}${docBtn('guide-md', $T[1071])}${$T[1084]}${VERSION}. ${CREDIT()}</p>`;
+      }${$T[1084]}${I('autotest')}</h2><div class="row" style="margin:0">${docBtn('test', $T[1072])}</div><div id="test-out">${testHtml()}${$T[1085]}${docBtn('guide-md', $T[1073])}${$T[1086]}${VERSION}. ${CREDIT()}</p>`;
 }
 const testHtml = () =>
   !testRes
     ? ''
-    : `<p style="margin:10px 0 4px"><b>${testRes.every(x => x.ok) ? $T[1085] : `${testRes.filter(x => !x.ok).length}${$T[1086]}`}</b></p>${testRes.map(x => `<div class="ts"><span class="tag ${x.ok ? 'ok' : 'crit'}">${x.ok ? $T[1087] : 'Falla'}</span><div><b>${x.n}</b><small>${esc(x.d)}</small></div></div>`).join('')}`;
+    : `<p style="margin:10px 0 4px"><b>${testRes.every(x => x.ok) ? $T[1087] : `${testRes.filter(x => !x.ok).length}${$T[1088]}`}</b></p>${testRes.map(x => `<div class="ts"><span class="tag ${x.ok ? 'ok' : 'crit'}">${x.ok ? $T[1089] : 'Falla'}</span><div><b>${x.n}</b><small>${esc(x.d)}</small></div></div>`).join('')}`;
   /* ============================================================
    4d · NECESSITATS DE L'USUARI
    Usos reals, objectius de cada ús, assistent de tres propostes i espai disponible.
@@ -15786,18 +15791,18 @@ const testHtml = () =>
    ram i vram en GB. «scr» vol dir que depèn de la pantalla.
    ============================================================ */
 const USES = {
-  esport: { n: $T[1088], d: 'Counter-Strike, Valorant, LoL', scr: 1, g: 12, cg: 45, cw: 15, ram: 32, vram: 8 },
-  games: { n: $T[1089], d: $T[1090], scr: 1, g: 22, cg: 48, cw: 18, ram: 32, vram: 12 },
-  photo: { n: $T[1091], d: 'Lightroom, Photoshop, Illustrator', g: 20, cg: 50, cw: 28, ram: 32, vram: 8, hdd: 1, tip: $T[1092] },
-  video: { n: $T[1093], d: 'Premiere, DaVinci Resolve', g: 45, cg: 50, cw: 50, ram: 64, vram: 12, hdd: 1, tip: $T[1094] },
-  d3: { n: $T[1095], d: 'Blender, Cinema 4D', g: 60, cg: 45, cw: 60, ram: 64, vram: 16, nv: 1, tip: $T[1096] },
-  cad: { n: $T[1097], d: 'AutoCAD, Revit, SolidWorks', g: 32, cg: 55, cw: 35, ram: 32, vram: 8, tip: $T[1098] },
-  dev: { n: $T[1099], d: $T[1100], g: 3, cg: 45, cw: 45, ram: 32, vram: 0 },
-  ai: { n: $T[1101], d: $T[1102], g: 45, cg: 35, cw: 35, ram: 64, vram: 16, nv: 1, tip: $T[1103] },
-  stream: { n: $T[1104], d: $T[1105], scr: 1, g: 26, cg: 55, cw: 38, ram: 32, vram: 12 },
-  music: { n: $T[1106], d: 'Ableton, Cubase, Pro Tools', g: 3, cg: 50, cw: 32, ram: 32, vram: 0, quiet: 1 },
-  office: { n: $T[1107], d: $T[1108], g: 3, cg: 30, cw: 12, ram: 16, vram: 0 },
-  media: { n: $T[1109], d: $T[1110], g: 3, cg: 25, cw: 10, ram: 16, vram: 0, quiet: 1, hdd: 1 }
+  esport: { n: $T[1090], d: 'Counter-Strike, Valorant, LoL', scr: 1, g: 12, cg: 45, cw: 15, ram: 32, vram: 8 },
+  games: { n: $T[1091], d: $T[1092], scr: 1, g: 22, cg: 48, cw: 18, ram: 32, vram: 12 },
+  photo: { n: $T[1093], d: 'Lightroom, Photoshop, Illustrator', g: 20, cg: 50, cw: 28, ram: 32, vram: 8, hdd: 1, tip: $T[1094] },
+  video: { n: $T[1095], d: 'Premiere, DaVinci Resolve', g: 45, cg: 50, cw: 50, ram: 64, vram: 12, hdd: 1, tip: $T[1096] },
+  d3: { n: $T[1097], d: 'Blender, Cinema 4D', g: 60, cg: 45, cw: 60, ram: 64, vram: 16, nv: 1, tip: $T[1098] },
+  cad: { n: $T[1099], d: 'AutoCAD, Revit, SolidWorks', g: 32, cg: 55, cw: 35, ram: 32, vram: 8, tip: $T[1100] },
+  dev: { n: $T[1101], d: $T[1102], g: 3, cg: 45, cw: 45, ram: 32, vram: 0 },
+  ai: { n: $T[1103], d: $T[1104], g: 45, cg: 35, cw: 35, ram: 64, vram: 16, nv: 1, tip: $T[1105] },
+  stream: { n: $T[1106], d: $T[1107], scr: 1, g: 26, cg: 55, cw: 38, ram: 32, vram: 12 },
+  music: { n: $T[1108], d: 'Ableton, Cubase, Pro Tools', g: 3, cg: 50, cw: 32, ram: 32, vram: 0, quiet: 1 },
+  office: { n: $T[1109], d: $T[1110], g: 3, cg: 30, cw: 12, ram: 16, vram: 0 },
+  media: { n: $T[1111], d: $T[1112], g: 3, cg: 25, cw: 10, ram: 16, vram: 0, quiet: 1, hdd: 1 }
 };
 const RES = { 1080: '1080p', 1440: '1440p', 4: '4K' },
   HZ = { 60: '60 Hz', 144: '120 a 165 Hz', 240: '240 Hz' };
@@ -15813,7 +15818,7 @@ const cleanNeed = o => {
   ['quiet', 'grow', 'win', 'asm', 'keep'].forEach(k => (s[k] = !!s[k]));
   return Object.fromEntries(Object.keys(NEED0).map(k => [k, s[k]]));
 };
-const SIZE_Q = { low: $T[1111], any: $T[1112], itx: $T[1113], tower: $T[1114] };
+const SIZE_Q = { low: $T[1113], any: $T[1114], itx: $T[1115], tower: $T[1116] };
 const SPACE0 = { on: false, w: 0, h: 0, d: 0, kind: 'shelf', show: true };
 const cleanSpace = o => {
   const s = { ...SPACE0, ...(o && typeof o === 'object' ? o : {}) },
@@ -15829,7 +15834,7 @@ function targets(u, N) {
     hc = { 60: 1, 144: 1.3, 240: 1.75 }[N.hz];
   return { ...q, g: Math.min(100, q.g * r * h), cg: Math.min(97, q.cg * hc), vram: Math.max(q.vram, N.res === '4' ? (u === 'esport' ? 8 : 16) : q.vram) };
 }
-const DIM = { g: $T[1115], cg: $T[1116], cw: $T[1116], ram: $T[1117], vram: $T[1118] };
+const DIM = { g: $T[1117], cg: $T[1118], cw: $T[1118], ram: $T[1119], vram: $T[1120] };
 // Fins a quin punt un muntatge cobreix un ús. cap = 1 per al percentatge; més alt per mesurar el marge
 function cover(u, N, v, cap = 1) {
   const t = targets(u, N),
@@ -15950,13 +15955,13 @@ function proposeIn(N, sock) {
     mid = full || first(top(B), B);
   if (mid) {
     const min = first(by(0.8, mid.eur * 0.93), mid.eur * 0.94);
-    if (full && min && !same(min, mid)) res.push([$T[1119], $T[1120], min]);
-    res.push([full ? 'Equilibrada' : $T[1121], full ? $T[1122] : $T[1123], mid]);
+    if (full && min && !same(min, mid)) res.push([$T[1121], $T[1122], min]);
+    res.push([full ? 'Equilibrada' : $T[1123], full ? $T[1124] : $T[1125], mid]);
     const hi = first(more(B), B);
-    if (hi && hi.eur > mid.eur * 1.05 && hi.up > mid.up + 0.03 && !same(hi, mid)) res.push([$T[1124], $T[1125], hi]);
+    if (hi && hi.eur > mid.eur * 1.05 && hi.up > mid.up + 0.03 && !same(hi, mid)) res.push([$T[1126], $T[1127], hi]);
     if (!full) {
       const g = first(by(0.965, B * 4), B * 4);
-      if (g) res.push([$T[1126], `${$T[1127]}${euro(g.eur - B, 0)}${$T[1128]}`, g]);
+      if (g) res.push([$T[1128], `${$T[1129]}${euro(g.eur - B, 0)}${$T[1130]}`, g]);
     }
   }
   return { res, min: found.reduce((a, f) => Math.min(a, f.eur), Infinity), cases: cases.length, extra };
@@ -15972,7 +15977,7 @@ const WIZ = { step: 0, out: null };
 const coverRow = (u, N, v) => {
   const c = cover(u, N, v),
     n = R(c.v * 100);
-  return `<div class="mg"><span>${USES[u].n}</span><span class="num">${n >= 97 ? $T[1129] : `${n} %, limita ${DIM[c.k]}`}</span><span class="track"><i class="${n >= 97 ? 'okk' : n >= 80 ? 'ac' : 'warn'}" style="width:${n >= 97 ? 100 : clamp(n, 3, 100)}%"></i></span></div>`;
+  return `<div class="mg"><span>${USES[u].n}</span><span class="num">${n >= 97 ? $T[1131] : `${n} %, limita ${DIM[c.k]}`}</span><span class="track"><i class="${n >= 97 ? 'okk' : n >= 80 ? 'ac' : 'warn'}" style="width:${n >= 97 ? 100 : clamp(n, 3, 100)}%"></i></span></div>`;
 };
 const coverRows = (N, p) => N.uses.map(u => coverRow(u, N, powerOf(p.cpu, p.g, p.r.gb))).join('');
 const chips = (k, o, cur, act = 'nset') =>
@@ -15982,38 +15987,38 @@ const chips = (k, o, cur, act = 'nset') =>
 const spaceFields = pre => {
   const s = state.space,
     f = (k, l) => `<label class="f">${l}<input type="number" id="${pre}-${k}" data-sp="${k}" min="0" max="3000" step="5" inputmode="numeric" placeholder="mm" value="${s[k] || ''}"></label>`;
-  return `<div class="three">${f('w', $T[1130])}${f('h', $T[1131])}${f('d', $T[1132])}</div>${chips('kind', { shelf: $T[1133], desk: $T[1134] }, s.kind, 'spset')}`;
+  return `<div class="three">${f('w', $T[1132])}${f('h', $T[1133])}${f('d', $T[1134])}</div>${chips('kind', { shelf: $T[1135], desk: $T[1136] }, s.kind, 'spset')}`;
 };
 function spaceText() {
   const s = state.space;
-  if (!s.w && !s.h && !s.d) return $T[1135];
+  if (!s.w && !s.h && !s.d) return $T[1137];
   const f = spaceFit(P.c, s),
     n = CATALOG.case.filter(c => spaceFit(c, s).level !== 'crit').length,
     ck = P.checks.find(c => c.id === 'space');
-  return `${P.c.name}: ${ck ? ck.detail : ''}${$T[1137]}${n.toLocaleString($T[181])}${$T[1138]}${CATALOG.case.length.toLocaleString($T[181])}${$T[1139]}${f.level === 'crit' ? '.' : $T[1136]}`;
+  return `${P.c.name}: ${ck ? ck.detail : ''}${$T[1139]}${n.toLocaleString($T[181])}${$T[1140]}${CATALOG.case.length.toLocaleString($T[181])}${$T[1141]}${f.level === 'crit' ? '.' : $T[1138]}`;
 }
 const useBtns = () =>
   Object.entries(USES)
     .map(([k, u]) => `<button type="button" data-act="nuse" data-v="${k}" aria-pressed="${state.need.uses.includes(k)}"><b>${u.n}</b><small>${u.d}</small></button>`)
     .join('');
-const screenQ = () => (state.need.uses.some(u => USES[u].scr) ? `${$T[1140]}${chips('res', RES, state.need.res)}${chips('hz', HZ, state.need.hz)}` : '');
+const screenQ = () => (state.need.uses.some(u => USES[u].scr) ? `${$T[1142]}${chips('res', RES, state.need.res)}${chips('hz', HZ, state.need.hz)}` : '');
 function wizardHtml() {
   const N = state.need,
     st = WIZ.step,
     nav = (back, next, act = 'wstep') =>
-      `<div class="row wnav">${back === null ? '' : `<button type="button" class="btn" data-act="wstep" data-v="${back}${$T[1141]}`}${next}</div>`,
-    dots = `${$T[1142]}${st + 1} de 3</p>`;
+      `<div class="row wnav">${back === null ? '' : `<button type="button" class="btn" data-act="wstep" data-v="${back}${$T[1143]}`}${next}</div>`,
+    dots = `${$T[1144]}${st + 1} de 3</p>`;
   if (st === 0)
-    return `${dots}${$T[1144]}${useBtns()}</div>${screenQ()}
-      ${nav(null, `<button type="button" class="btn pri" data-act="wstep" data-v="1"${N.uses.length ? '' : ' disabled'}${$T[1143]}`)}`;
+    return `${dots}${$T[1146]}${useBtns()}</div>${screenQ()}
+      ${nav(null, `<button type="button" class="btn pri" data-act="wstep" data-v="1"${N.uses.length ? '' : ' disabled'}${$T[1145]}`)}`;
   if (st === 1)
-    return `${dots}${$T[1146]}${N.keep ? '' : chips('size', SIZE_Q, N.size)}${$T[1147]}${esc(P.c.name)}</span><input type="checkbox" class="chk" id="n-keep" data-need="keep"${N.keep ? ' checked' : ''}${$T[1148]}${state.space.on ? ' checked' : ''}></label>${state.space.on ? `${spaceFields('w')}<p class="note" id="w-sptxt" style="margin-top:8px">${esc(spaceText())}</p>` : ''}${$T[1149]}${N.quiet ? ' checked' : ''}${$T[1150]}${N.grow ? ' checked' : ''}${$T[1151]}${chips('tb', { 1: '1 TB', 2: '2 TB', 4: '4 TB', 8: '8 TB', 16: '16 TB' }, N.tb)}
-      ${nav(0, $T[1145])}`;
+    return `${dots}${$T[1148]}${N.keep ? '' : chips('size', SIZE_Q, N.size)}${$T[1149]}${esc(P.c.name)}</span><input type="checkbox" class="chk" id="n-keep" data-need="keep"${N.keep ? ' checked' : ''}${$T[1150]}${state.space.on ? ' checked' : ''}></label>${state.space.on ? `${spaceFields('w')}<p class="note" id="w-sptxt" style="margin-top:8px">${esc(spaceText())}</p>` : ''}${$T[1151]}${N.quiet ? ' checked' : ''}${$T[1152]}${N.grow ? ' checked' : ''}${$T[1153]}${chips('tb', { 1: '1 TB', 2: '2 TB', 4: '4 TB', 8: '8 TB', 16: '16 TB' }, N.tb)}
+      ${nav(0, $T[1147])}`;
   const o = WIZ.out,
     fee = FEES();
-  return `${dots}${$T[1160]}${N.budget}${$T[1161]}${euro(fee.win, 0)})</span><input type="checkbox" class="chk" id="n-win" data-need="win"${N.win ? ' checked' : ''}${$T[1162]}${euro(fee.asm, 0)})</span><input type="checkbox" class="chk" id="n-asm" data-need="asm"${N.asm ? ' checked' : ''}></label>
-    <div id="w-out">${!o ? '' : !o.res.length ? `<p class="err">${!o.cases ? $T[1152] : `${$T[1154]}${euro(N.budget, 0)}${$T[1155]}${isFinite(o.min) ? `${$T[1153]}${euro(Math.ceil(o.min / 50) * 50, 0)}.` : ''}`}</p>` : o.res.map(([t, why, r], i) => `<div class="wz"><div class="vh"><b>${t}</b><span class="num">${euro(r.eur, 0)}</span></div><p class="note">${why}</p><p>${esc(r.p.cpu.name)} · ${esc(r.p.g.none ? $T[1156] : r.p.g.name)}</p><p class="note">${esc(r.p.r.name)} · ${esc([r.p.storage.name, ...r.p.disks.map(d => d.x.name)].join(' + '))} · ${esc(r.p.c.name)} (${dec(r.p.m.volume.toFixed(0))} L)</p>${coverRows(N, r.p)}<div class="row"><button type="button" class="btn${t === $T[1119] || t === $T[1124] || t === $T[1126] ? '' : ' pri'}" data-act="wuse" data-v="${i}${$T[1157]}`).join('')}
-    ${o && o.old ? $T[1158] : ''}${o && o.res.length ? `${N.uses.filter(u => USES[u].tip).map(u => `<p class="note" style="margin-top:8px"><b>${USES[u].n}:</b> ${USES[u].tip}</p>`).join('')}${$T[1159]}` : ''}</div>
+  return `${dots}${$T[1162]}${N.budget}${$T[1163]}${euro(fee.win, 0)})</span><input type="checkbox" class="chk" id="n-win" data-need="win"${N.win ? ' checked' : ''}${$T[1164]}${euro(fee.asm, 0)})</span><input type="checkbox" class="chk" id="n-asm" data-need="asm"${N.asm ? ' checked' : ''}></label>
+    <div id="w-out">${!o ? '' : !o.res.length ? `<p class="err">${!o.cases ? $T[1154] : `${$T[1156]}${euro(N.budget, 0)}${$T[1157]}${isFinite(o.min) ? `${$T[1155]}${euro(Math.ceil(o.min / 50) * 50, 0)}.` : ''}`}</p>` : o.res.map(([t, why, r], i) => `<div class="wz"><div class="vh"><b>${t}</b><span class="num">${euro(r.eur, 0)}</span></div><p class="note">${why}</p><p>${esc(r.p.cpu.name)} · ${esc(r.p.g.none ? $T[1158] : r.p.g.name)}</p><p class="note">${esc(r.p.r.name)} · ${esc([r.p.storage.name, ...r.p.disks.map(d => d.x.name)].join(' + '))} · ${esc(r.p.c.name)} (${dec(r.p.m.volume.toFixed(0))} L)</p>${coverRows(N, r.p)}<div class="row"><button type="button" class="btn${t === $T[1121] || t === $T[1126] || t === $T[1128] ? '' : ' pri'}" data-act="wuse" data-v="${i}${$T[1159]}`).join('')}
+    ${o && o.old ? $T[1160] : ''}${o && o.res.length ? `${N.uses.filter(u => USES[u].tip).map(u => `<p class="note" style="margin-top:8px"><b>${USES[u].n}:</b> ${USES[u].tip}</p>`).join('')}${$T[1161]}` : ''}</div>
     ${nav(1, '')}`;
 }
 const wizDraw = () => {
@@ -16023,19 +16028,19 @@ const wizDraw = () => {
 // Blocs que surten fora de l'assistent
 const needBlock = () => {
   const N = state.need;
-  return `${$T[1165]}${I('cobertura')}</h2>${N.uses.length ? `${coverRows(N, P)}${$T[1163]}` : $T[1164]}</div>`;
+  return `${$T[1167]}${I('cobertura')}</h2>${N.uses.length ? `${coverRows(N, P)}${$T[1165]}` : $T[1166]}</div>`;
 };
 const spaceBlock = () => {
   const s = state.space,
     ck = P.checks.find(c => c.id === 'space');
-  return `${$T[1168]}${I('espai')}${ck ? ` <span class="tag ${ck.level}">${ck.value}</span>` : ''}${$T[1169]}${s.on ? ' checked' : ''}></label>${s.on ? `${spaceFields('sp')}<p class="note" id="sp-txt" style="margin-top:8px">${esc(spaceText())}${$T[1166]}${s.show ? ' checked' : ''}${$T[1167]}` : ''}</div>`;
+  return `${$T[1170]}${I('espai')}${ck ? ` <span class="tag ${ck.level}">${ck.value}</span>` : ''}${$T[1171]}${s.on ? ' checked' : ''}></label>${s.on ? `${spaceFields('sp')}<p class="note" id="sp-txt" style="margin-top:8px">${esc(spaceText())}${$T[1168]}${s.show ? ' checked' : ''}${$T[1169]}` : ''}</div>`;
 };
 const sumStrip = () => {
   const t = temps(),
     B = budget(state, P),
     sp = P.checks.find(c => c.id === 'space'),
     b = (tab, v, l, k) => `<button type="button" data-act="tab" data-v="${tab}"${k ? ` class="${k}"` : ''}><b class="num">${v}</b><small>${l}</small></button>`;
-  return `<div class="sum">${b('budget', euro(B.total, 0), B.missing ? $T[1170] : $T[1171], state.maxEur && B.total > state.maxEur ? 'warn' : '')}${b('report', `${t.noise} dB`, $T[1172])}${b('report', `${Math.max(t.cpu, P.g.none ? 0 : t.gpu)} °C`, $T[1173])}${b('audit', `${dec(P.m.volume.toFixed(0))} L`, $T[1174], sp && sp.level !== 'ok' ? sp.level : '')}</div>`;
+  return `<div class="sum">${b('budget', euro(B.total, 0), B.missing ? $T[1172] : $T[1173], state.maxEur && B.total > state.maxEur ? 'warn' : '')}${b('report', `${t.noise} dB`, $T[1174])}${b('report', `${Math.max(t.cpu, P.g.none ? 0 : t.gpu)} °C`, $T[1175])}${b('audit', `${dec(P.m.volume.toFixed(0))} L`, $T[1176], sp && sp.level !== 'ok' ? sp.level : '')}</div>`;
 };
 const ACT_NEEDS = {
   wiz: v => {
@@ -16070,7 +16075,7 @@ const ACT_NEEDS = {
     state.need = cleanNeed({ ...state.need, budget: +$('w-eur').value });
     save();
     el.disabled = true;
-    el.textContent = $T[1175];
+    el.textContent = $T[1177];
     setTimeout(() => {
       WIZ.out = propose(state.need);
       wizDraw();
@@ -16091,12 +16096,12 @@ const ACT_NEEDS = {
       if (on) state.extras.push({ n, v: e });
     };
     put(N.win, 'Windows 11 Home', fee.win);
-    put(N.asm, $T[1176], fee.asm);
+    put(N.asm, $T[1178], fee.asm);
     state.maxEur = N.budget;
     change(r.s);
     if (api) api.view('iso');
     ACT.tab('parts');
-    toast($T[1177], $T[767], ACT.undo);
+    toast($T[1179], $T[767], ACT.undo);
   }
 };
 function needSaved() {
@@ -16159,7 +16164,7 @@ function needsInput(e) {
    ============================================================ */
 const OKEY = 'pcbuilder3d.own',
   OLDKEY = 'pcbuilder3d.biz'; // versió 6.0: hi podia haver clients i pressupostos
-const CAT_MODE = { all: $T[1178], safe: $T[1179], stock: $T[1180] };
+const CAT_MODE = { all: $T[1180], safe: $T[1181], stock: $T[1182] };
 const txt = (v, n) => String(v ?? '').slice(0, n),
   posN = v => (isFinite(+v) && +v > 0 ? Math.min(+v, 1e6) : 0);
 function cleanOwn(raw) {
@@ -16201,14 +16206,14 @@ function saveOwn() {
     try {
       localStorage.setItem(OKEY, JSON.stringify(OWN));
     } catch (_) {
-      toast($T[1181]);
+      toast($T[1183]);
     }
   }, 150);
 }
 const tarOf = (r, x) => OWN && OWN.tar[`${r}:${x.id}`];
 const stockTag = (r, x) => {
   const t = tarOf(r, x);
-  return t && t.st !== null ? ` · <span class="stk${t.st > 0 ? '' : ' z'}">${t.st > 0 ? `${t.st}${$T[1182]}` : $T[1183]}</span>` : '';
+  return t && t.st !== null ? ` · <span class="stk${t.st > 0 ? '' : ' z'}">${t.st > 0 ? `${t.st}${$T[1184]}` : $T[1185]}</span>` : '';
 };
 function applyCatalog() {
   const m = OWN.cat,
@@ -16222,7 +16227,7 @@ const HEADS = {
   ref: ['ref', 'referencia', 'sku', 'codi', 'codigo', 'ean', 'mpn', 'part number'],
   name: ['nom', 'nombre', 'article', 'articulo', 'descripcio', 'descripcion', 'producte', 'producto', 'name'],
   pvp: ['pvp', $T[493], 'precio', 'venda', 'venta', 'preu venda', 'precio venta', 'price'],
-  st: ['estoc', 'stock', 'existencies', 'existencias', $T[1184], 'unidades', 'quantitat', 'cantidad', 'disponible']
+  st: ['estoc', 'stock', 'existencies', 'existencias', $T[1186], 'unidades', 'quantitat', 'cantidad', 'disponible']
 };
 const money = v => {
   let t = String(v ?? '').replace(/[^\d.,-]/g, '');
@@ -16234,10 +16239,10 @@ const WEAK = new Set(['gb', 'tb', 'w', 'mm', 'x', 'de', 'the', 'edition', 'black
 // Casa cada fila amb la peça del catàleg que té totes les paraules a la descripció
 function readTariff(text) {
   const rows = splitCsv(String(text).replace(/^\ufeff/, '').trim());
-  if (rows.length < 2) return { err: $T[1185] };
+  if (rows.length < 2) return { err: $T[1187] };
   const H = rows[0].map(h => norm(h).replace(/[.()€%]/g, ' ').replace(/\s+/g, ' ').trim()),
     at = Object.fromEntries(Object.entries(HEADS).map(([k, a]) => [k, H.findIndex(h => a.includes(h))]));
-  if (at.name < 0 || at.pvp < 0) return { err: $T[1186] };
+  if (at.name < 0 || at.pvp < 0) return { err: $T[1188] };
   const idx = new Map();
   PART_ROLES.forEach(r =>
     ((FULL || CATALOG)[r] || []).concat(CATALOG[r].filter(x => x.mine)).forEach(x => {
@@ -16267,13 +16272,13 @@ let tarRes = null;
 const ownBlock = () => {
   const n = Object.keys(OWN.tar).length,
     o = tarRes;
-  return `<details class="hq" id="own"${o || $('own')?.open ? ' open' : ''}${$T[1194]}${n ? ` <span class="note num">${n.toLocaleString($T[181])}</span>` : ''}${$T[1195]}${INFO.tarifa[1]}${$T[1196]}${n ? $T[1187] : ''}</div>
-    ${!o ? '' : o.err ? `<p class="err">${o.err}</p>` : `<p style="margin-top:12px"><b>${o.hit.length} ${o.hit.length === 1 ? $T[1188] : $T[1189]}</b>, ${o.miss.length}${$T[1192]}${o.hit.slice(0, 6).map(h => `<p class="chg"><small>${esc(h.name)}</small>${esc(h.to)}, ${euro(h.t.pvp)}</p>`).join('')}<div class="wrapb" style="margin-top:8px"><button type="button" class="btn pri" data-act="targo"${o.hit.length ? '' : ' disabled'}${$T[1193]}${o.miss.length ? $T[1190] : ''}</div>${o.miss.length ? $T[1191] : ''}`}${$T[1197]}${I('llicencia')}</h3>${chips('cat', CAT_MODE, OWN.cat, 'owncat')}</details>`;
+  return `<details class="hq" id="own"${o || $('own')?.open ? ' open' : ''}${$T[1196]}${n ? ` <span class="note num">${n.toLocaleString($T[181])}</span>` : ''}${$T[1197]}${INFO.tarifa[1]}${$T[1198]}${n ? $T[1189] : ''}</div>
+    ${!o ? '' : o.err ? `<p class="err">${o.err}</p>` : `<p style="margin-top:12px"><b>${o.hit.length} ${o.hit.length === 1 ? $T[1190] : $T[1191]}</b>, ${o.miss.length}${$T[1194]}${o.hit.slice(0, 6).map(h => `<p class="chg"><small>${esc(h.name)}</small>${esc(h.to)}, ${euro(h.t.pvp)}</p>`).join('')}<div class="wrapb" style="margin-top:8px"><button type="button" class="btn pri" data-act="targo"${o.hit.length ? '' : ' disabled'}${$T[1195]}${o.miss.length ? $T[1192] : ''}</div>${o.miss.length ? $T[1193] : ''}`}${$T[1199]}${I('llicencia')}</h3>${chips('cat', CAT_MODE, OWN.cat, 'owncat')}</details>`;
 };
 const brandBlock = () => {
   const b = oldDocs();
-  return `${$T[1203]}${I('marca')}${$T[1204]}${esc(OWN.name)}${$T[1205]}${esc(OWN.info)}"></label></div><div class="lgo">${OWN.logo ? `<img src="${OWN.logo.url}${$T[1198]}` : ''}<button type="button" class="btn" data-act="logopick">${OWN.logo ? $T[1199] : $T[1200]}</button>${OWN.logo ? $T[1201] : ''}</div><input type="file" id="logo-file" accept="image/*" hidden></div>
-    ${b ? $T[1202] : ''}`;
+  return `${$T[1205]}${I('marca')}${$T[1206]}${esc(OWN.name)}${$T[1207]}${esc(OWN.info)}"></label></div><div class="lgo">${OWN.logo ? `<img src="${OWN.logo.url}${$T[1200]}` : ''}<button type="button" class="btn" data-act="logopick">${OWN.logo ? $T[1201] : $T[1202]}</button>${OWN.logo ? $T[1203] : ''}</div><input type="file" id="logo-file" accept="image/*" hidden></div>
+    ${b ? $T[1204] : ''}`;
 };
 // El logotip es desa petit i en JPEG, que és el que admet el PDF
 const readLogo = f =>
@@ -16314,11 +16319,11 @@ const ACT_OWN = {
     tarRes.hit.forEach(h => (OWN.tar[h.k] = h.t));
     tarRes = null;
     ownChanged();
-    toast(`${n} ${n === 1 ? $T[1206] : $T[1207]}.`);
+    toast(`${n} ${n === 1 ? $T[1208] : $T[1209]}.`);
   },
-  tarmiss: () => saveFile($T[1208], tarCsv(tarRes.miss)),
+  tarmiss: () => saveFile($T[1210], tarCsv(tarRes.miss)),
   tarsave: () =>
-    saveFile($T[1209], tarCsv(Object.entries(OWN.tar).map(([k, t]) => {
+    saveFile($T[1211], tarCsv(Object.entries(OWN.tar).map(([k, t]) => {
       const [r, id] = k.split(/:(.*)/),
         x = byId(r, id);
       return [t.ref, x ? x.name : id, t.pvp || '', t.st ?? ''];
@@ -16327,7 +16332,7 @@ const ACT_OWN = {
     const was = OWN.tar;
     OWN.tar = {};
     ownChanged();
-    toast($T[1210], $T[767], () => {
+    toast($T[1212], $T[767], () => {
       OWN.tar = was;
       ownChanged();
     });
@@ -16342,12 +16347,12 @@ const ACT_OWN = {
     saveOwn();
     keep(renderDocs);
   },
-  oldsave: () => saveFile($T[1211], JSON.stringify(stored(OLDKEY), null, 1)),
+  oldsave: () => saveFile($T[1213], JSON.stringify(stored(OLDKEY), null, 1)),
   olddel: () => {
     const was = localStorage.getItem(OLDKEY);
     localStorage.removeItem(OLDKEY);
     keep(renderDocs);
-    toast($T[1212], $T[767], () => {
+    toast($T[1214], $T[767], () => {
       localStorage.setItem(OLDKEY, was);
       if (state.tab === 'docs') keep(renderDocs);
     });
@@ -16375,7 +16380,7 @@ function ownEvent(e) {
         saveOwn();
         keep(renderDocs);
       })
-      .catch(() => toast($T[1213]));
+      .catch(() => toast($T[1215]));
     return true;
   }
   return e.target.id === 'tar-txt';
@@ -16386,7 +16391,7 @@ function ownEvent(e) {
    una peça les que encara no s'han confirmat s'adapten soles. «done» són les confirmades.
    ============================================================ */
 const STEPS = ['need', 'case', 'cpu', 'mobo', 'cooler', 'ram', 'gpu', 'storage', 'psu', 'fan', 'end'];
-const STEP_T = { need: $T[1214], end: $T[1215] };
+const STEP_T = { need: $T[1216], end: $T[1217] };
 const STP0 = { on: false, at: 0, done: [] };
 const cleanStp = o => {
   const s = o && typeof o === 'object' ? o : {};
@@ -16455,19 +16460,19 @@ function recs(r) {
     quiet = N.quiet || N.uses.some(u => USES[u].quiet),
     ramT = Math.max(...T.map(t => t.ram)),
     pc = v => `${Math.min(100, R(v * 100))} %`,
-    cov = v => (v >= 1.2 ? $T[1216] : v >= 0.97 ? $T[1217] : `${$T[1218]}${pc(v)}${$T[1219]}`),
+    cov = v => (v >= 1.2 ? $T[1218] : v >= 0.97 ? $T[1219] : `${$T[1220]}${pc(v)}${$T[1221]}`),
     pk = P.cpu.ppt + P.g.tgp + 90,
     tb = Math.min(N.tb, 4),
     G = {
       cpu: [x => uq(t => Math.min(x.game / t.cg, x.work / t.cw), T), [0.8, 0.97, 1.35], (x, v) => cov(v), x => !N.grow || x.socket === 'AM5'],
       gpu: [x => (x.none ? (Math.max(...T.map(t => t.g)) <= 5 && hasIgpu(P.cpu) ? 1 : 0) : uq(t => Math.min((x.perf * (t.nv && !/^RTX|^GTX/.test(x.short) ? 0.8 : 1)) / t.g, t.vram ? x.vram / t.vram : 9), T)), [0.8, 0.97, 1.4], (x, v) => cov(v)],
-      ram: [x => x.gb / ramT, [0.5, 1, 2], x => (x.gb >= ramT ? `${$T[1220]}${ramT}${$T[1221]}` : `${$T[1222]}${ramT} GB`), x => x.sticks === 2 && x.ddr === P.mb.ddr],
-      storage: [x => x.tb / tb, [0.46, 0.92, 1.84], (x, v) => `${euro(partPrice('storage', x).eur / x.tb, 0)}${$T[1223]}`, x => kindOf(x) === 'nvme' && x.gen >= 4],
-      cooler: [x => x.cap / P.cpu.ppt, quiet ? [1.1, 1.4, 1.8] : [1, 1.25, 1.7], x => `${$T[1224]}${x.cap}${$T[1225]}${P.cpu.ppt}`],
-      psu: [x => x.watt / pk, [1.25, 1.5, 1.8], x => `${$T[1226]}${R((pk / x.watt) * 100)} %`, x => EFF_RANK[x.eff] >= 3 && (!/12V/.test(P.g.plug) || x.hp === 1)],
-      mobo: [x => Math.min(boardTier(x), x.m2 || 1), [1, 2, 3], x => `${x.m2}${$T[1230]}${['', $T[1227], $T[1228], $T[1229]][boardTier(x)]}`, x => !x.btf && x.ff === P.c.ff && x.socket === P.cpu.socket],
-      fan: [null, null, x => `${dec(x.db)}${$T[1231]}${airText(x.cfm * 1.699)}`, x => x.S === 120 && !x.rgb],
-      case: [null, null, x => `${dec(((x.L * x.W * x.H) / 1e6).toFixed(0))}${$T[1232]}${x.maxGpu} mm`]
+      ram: [x => x.gb / ramT, [0.5, 1, 2], x => (x.gb >= ramT ? `${$T[1222]}${ramT}${$T[1223]}` : `${$T[1224]}${ramT} GB`), x => x.sticks === 2 && x.ddr === P.mb.ddr],
+      storage: [x => x.tb / tb, [0.46, 0.92, 1.84], (x, v) => `${euro(partPrice('storage', x).eur / x.tb, 0)}${$T[1225]}`, x => kindOf(x) === 'nvme' && x.gen >= 4],
+      cooler: [x => x.cap / P.cpu.ppt, quiet ? [1.1, 1.4, 1.8] : [1, 1.25, 1.7], x => `${$T[1226]}${x.cap}${$T[1227]}${P.cpu.ppt}`],
+      psu: [x => x.watt / pk, [1.25, 1.5, 1.8], x => `${$T[1228]}${R((pk / x.watt) * 100)} %`, x => EFF_RANK[x.eff] >= 3 && (!/12V/.test(P.g.plug) || x.hp === 1)],
+      mobo: [x => Math.min(boardTier(x), x.m2 || 1), [1, 2, 3], x => `${x.m2}${$T[1232]}${['', $T[1229], $T[1230], $T[1231]][boardTier(x)]}`, x => !x.btf && x.ff === P.c.ff && x.socket === P.cpu.socket],
+      fan: [null, null, x => `${dec(x.db)}${$T[1233]}${airText(x.cfm * 1.699)}`, x => x.S === 120 && !x.rgb],
+      case: [null, null, x => `${dec(((x.L * x.W * x.H) / 1e6).toFixed(0))}${$T[1234]}${x.maxGpu} mm`]
     }[r];
   const pr = x => partPrice(r, x),
     good = x => (state.stp.on ? fitTag(r, x.id)[0] !== 'crit' : true),
@@ -16487,13 +16492,13 @@ function recs(r) {
   if (r === 'case') {
     const style = c => (N.size === 'any' ? true : N.size === 'low' ? caseStyle(c) === 'low' : N.size === 'itx' ? c.ff === 'ITX' : caseStyle(c) === 'tower'),
       L = cheap.filter(c => (c.top || c.mine) && style(c));
-    put($T[1233], first(L, () => true));
-    put($T[1234], first([...L.filter(c => c.id === 'ch260'), ...L.filter(c => c.inc && c.maxCool >= 158)], () => true));
-    put($T[1235], first([...L].sort((a, b) => b.maxGpu + b.maxCool * 2 - a.maxGpu - a.maxCool * 2), () => true));
+    put($T[1235], first(L, () => true));
+    put($T[1236], first([...L.filter(c => c.id === 'ch260'), ...L.filter(c => c.inc && c.maxCool >= 158)], () => true));
+    put($T[1237], first([...L].sort((a, b) => b.maxGpu + b.maxCool * 2 - a.maxGpu - a.maxCool * 2), () => true));
   } else if (r === 'fan') {
-    put($T[1233], first(cheap, () => true));
+    put($T[1235], first(cheap, () => true));
     put('Silenciosa', first([...pool].sort((a, b) => a.db - b.db), () => true));
-    put($T[1236], first([...pool].sort((a, b) => b.cfm - a.cfm), () => true));
+    put($T[1238], first([...pool].sort((a, b) => b.cfm - a.cfm), () => true));
   } else
     {
     const [eco, rec] = [0, 1].map(i => first(cheap, x => G[0](x) >= G[1][i] - 0.001)),
@@ -16501,27 +16506,27 @@ function recs(r) {
       ref = rec || eco,
       top = ref && Math.max(pr(ref).eur * 1.6, pr(ref).eur + 40),
       more = ref && first(cheap.filter(x => pr(x).eur <= top && G[0](x) >= Math.max(G[0](ref) * 1.08, G[1][1])).sort((a, b) => Math.min(G[0](b), G[1][2]) - Math.min(G[0](a), G[1][2]) || pr(a).eur - pr(b).eur), () => true);
-    if (eco && !(rec && rec.id === eco.id)) put($T[1233], eco);
-    put($T[1234], rec);
-    put($T[1124], more);
+    if (eco && !(rec && rec.id === eco.id)) put($T[1235], eco);
+    put($T[1236], rec);
+    put($T[1126], more);
   }
   return out.filter(o => good(o.x));
 }
 const recCards = r => {
   const L = [...cached('recs' + r + state.stp.done.join(), () => recs(r))],
     cur = find(r, state[r]);
-  if (L.length && !L.some(o => o.x.id === cur.id)) L.unshift({ t: $T[1237], x: cur, why: spec(r, cur) });
+  if (L.length && !L.some(o => o.x.id === cur.id)) L.unshift({ t: $T[1239], x: cur, why: spec(r, cur) });
   return L.length
     ? `<div class="recs">${L.map(({ t, x, why }) => {
         const q = partPrice(r, x);
-        return `<button type="button" data-act="set" data-r="${r}" data-v="${x.id}" aria-pressed="${x.id === state[r]}"><small class="rt">${t}</small><b>${esc(x.name)}</b><span class="num">${x.none ? '0 €' : `${q.kind === 'est' ? $T[1238] : ''}${euro(q.eur, 0)}`}</span><small>${esc(why)}</small></button>`;
+        return `<button type="button" data-act="set" data-r="${r}" data-v="${x.id}" aria-pressed="${x.id === state[r]}"><small class="rt">${t}</small><b>${esc(x.name)}</b><span class="num">${x.none ? '0 €' : `${q.kind === 'est' ? $T[1240] : ''}${euro(q.eur, 0)}`}</span><small>${esc(why)}</small></button>`;
       }).join('')}</div>`
-    : $T[1239];
+    : $T[1241];
 };
 /* ---- comparador ---- */
 let CP = { r: '', ids: [] };
 const CP_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h5v14H5zM14 5h5v14h-5z"/></svg>';
-const cpBar = r => (CP.r === r && CP.ids.length ? `<div class="cpb"><span>${CP.ids.length === 1 ? $T[1240] : `${CP.ids.length}${$T[1241]}`}</span><button type="button" class="btn${CP.ids.length > 1 ? ' pri' : ''}" data-act="cpshow"${CP.ids.length > 1 ? '' : ' disabled'}${$T[1242]}${X_IC}</button></div>` : '');
+const cpBar = r => (CP.r === r && CP.ids.length ? `<div class="cpb"><span>${CP.ids.length === 1 ? $T[1242] : `${CP.ids.length}${$T[1243]}`}</span><button type="button" class="btn${CP.ids.length > 1 ? ' pri' : ''}" data-act="cpshow"${CP.ids.length > 1 ? '' : ' disabled'}${$T[1244]}${X_IC}</button></div>` : '');
 function cpTable() {
   const r = CP.r,
     X = CP.ids.map(id => byId(r, id)).filter(Boolean),
@@ -16529,22 +16534,22 @@ function cpTable() {
     show = (t, v) => (v === undefined || v === '' || v === null ? '–' : t.o ? (Array.isArray(t.o[v]) ? t.o[v][0] : (t.o[v] ?? v)) : dec(v));
   const rows = [
     [$T[490], X.map(x => (partPrice(r, x).eur ? euro(partPrice(r, x).eur, 0) : '–'))],
-    [$T[1243], X.map(x => fitTag(r, x.id)[1])],
-    ...(r === 'gpu' ? [[$T[1244], X.map(x => dec(x.perf))]] : []),
-    ...(r === 'cooler' ? [[$T[1245], X.map(x => dec(x.cap))]] : []),
-    ...(r === 'case' ? [[$T[1246], X.map(x => dec(((x.L * x.W * x.H) / 1e6).toFixed(1)))]] : []),
+    [$T[1245], X.map(x => fitTag(r, x.id)[1])],
+    ...(r === 'gpu' ? [[$T[1246], X.map(x => dec(x.perf))]] : []),
+    ...(r === 'cooler' ? [[$T[1247], X.map(x => dec(x.cap))]] : []),
+    ...(r === 'case' ? [[$T[1248], X.map(x => dec(((x.L * x.W * x.H) / 1e6).toFixed(1)))]] : []),
     ...FORM[r].filter(([k]) => !(r === 'cooler' && k === 'cap')).map(([k, l, t]) => [l, F.map(f => show(t, f[k]))])
   ].filter(([, v]) => v.some(q => q !== '–'));
-  return `<div class="tblw"><table class="cpt"><thead><tr><th></th>${X.map(x => `<th>${esc(x.name)}</th>`).join('')}</tr></thead><tbody class="num">${rows.map(([l, v]) => `<tr${new Set(v).size > 1 ? ' class="df"' : ''}><th>${l}</th>${v.map(q => `<td>${esc(q)}</td>`).join('')}</tr>`).join('')}</tbody><tfoot><tr><th></th>${X.map(x => `<td><button type="button" class="btn" data-act="cpuse" data-v="${x.id}"${x.id === state[r] ? ' disabled' : ''}>${x.id === state[r] ? $T[1247] : $T[1248]}</button></td>`).join('')}${$T[1249]}`;
+  return `<div class="tblw"><table class="cpt"><thead><tr><th></th>${X.map(x => `<th>${esc(x.name)}</th>`).join('')}</tr></thead><tbody class="num">${rows.map(([l, v]) => `<tr${new Set(v).size > 1 ? ' class="df"' : ''}><th>${l}</th>${v.map(q => `<td>${esc(q)}</td>`).join('')}</tr>`).join('')}</tbody><tfoot><tr><th></th>${X.map(x => `<td><button type="button" class="btn" data-act="cpuse" data-v="${x.id}"${x.id === state[r] ? ' disabled' : ''}>${x.id === state[r] ? $T[1249] : $T[1250]}</button></td>`).join('')}${$T[1251]}`;
 }
 /* ---- pantalla ---- */
-const EXTRA = { 'Windows 11 Home': 145, [$T[1176]]: 60, Monitor: 0, [$T[1250]]: 0 };
+const EXTRA = { 'Windows 11 Home': 145, [$T[1178]]: 60, Monitor: 0, [$T[1252]]: 0 };
 const extraChips = () => `<div class="wrapb" style="margin-top:10px">${Object.entries(EXTRA).filter(([n]) => !state.extras.some(e => e.n === n)).map(([n, v]) => `<button type="button" class="btn" data-act="exq" data-v="${n}">+ ${n}${v ? ` (${v} €)` : ''}</button>`).join('')}</div>`;
 const stepBars = () =>
-  `<div class="spb">${STEPS.map((k, i) => `<button type="button" data-act="stgo" data-v="${i}" class="${i < state.stp.at ? 'on' : ''}"${i === state.stp.at ? ' aria-current="step"' : ''}${$T[1251]}${i + 1}: ${STEP_T[k] || ROLES[k]}"></button>`).join('')}</div>`;
+  `<div class="spb">${STEPS.map((k, i) => `<button type="button" data-act="stgo" data-v="${i}" class="${i < state.stp.at ? 'on' : ''}"${i === state.stp.at ? ' aria-current="step"' : ''}${$T[1253]}${i + 1}: ${STEP_T[k] || ROLES[k]}"></button>`).join('')}</div>`;
 const needForm = () => {
   const N = state.need;
-  return `${$T[1252]}${useBtns()}</div>${screenQ()}${$T[1253]}${chips('size', SIZE_Q, N.size)}${$T[1254]}${N.quiet ? ' checked' : ''}${$T[1255]}${state.space.on ? ' checked' : ''}></label>${state.space.on ? `${spaceFields('sp')}<p class="note" id="sp-txt" style="margin-top:8px">${esc(spaceText())}</p>` : ''}${$T[1256]}${N.budget}"></span>`;
+  return `${$T[1254]}${useBtns()}</div>${screenQ()}${$T[1255]}${chips('size', SIZE_Q, N.size)}${$T[1256]}${N.quiet ? ' checked' : ''}${$T[1257]}${state.space.on ? ' checked' : ''}></label>${state.space.on ? `${spaceFields('sp')}<p class="note" id="sp-txt" style="margin-top:8px">${esc(spaceText())}</p>` : ''}${$T[1258]}${N.budget}"></span>`;
 };
 function renderSteps() {
   const at = state.stp.at,
@@ -16555,11 +16560,11 @@ function renderSteps() {
   let mid;
   if (k === 'need') mid = needForm();
   else if (last)
-    mid = `<div class="hero ${P.crit ? 'crit' : P.warn ? 'warn' : 'ok'}"><h2>${P.crit ? $T[1257] : $T[1258]}</h2><p>${euro(B.total, 0)}${state.need.budget ? `, ${B.total > state.need.budget ? `${euro(B.total - state.need.budget, 0)}${$T[1259]}` : `${euro(state.need.budget - B.total, 0)}${$T[1260]}`}` : ''}</p><div class="row">${P.crit ? $T[1261] : $T[1262]}${$T[1263]}${B.rows.filter(r => r.r !== 'extra' && !r.stock).map(r => `<button type="button" class="bzr" data-act="stgo" data-v="${Math.max(1, STEPS.indexOf(r.r))}"><b>${esc(r.name)}</b><span class="num">${r.unit ? euro(r.unit * r.q, 0) : '–'}</span><small>${r.role}${r.q > 1 ? ` · ${r.q}${$T[519]}` : ''}</small></button>`).join('')}${$T[1264]}${coverRows(needNow(), P)}${$T[1265]}${state.extras.map(e => `<div class="mg hd"><span>${esc(e.n)}</span><span class="num">${euro(e.v, 0)}</span></div>`).join('')}${extraChips()}${$T[1266]}${buildsBlock()}`;
+    mid = `<div class="hero ${P.crit ? 'crit' : P.warn ? 'warn' : 'ok'}"><h2>${P.crit ? $T[1259] : $T[1260]}</h2><p>${euro(B.total, 0)}${state.need.budget ? `, ${B.total > state.need.budget ? `${euro(B.total - state.need.budget, 0)}${$T[1261]}` : `${euro(state.need.budget - B.total, 0)}${$T[1262]}`}` : ''}</p><div class="row">${P.crit ? $T[1263] : $T[1264]}${$T[1265]}${B.rows.filter(r => r.r !== 'extra' && !r.stock).map(r => `<button type="button" class="bzr" data-act="stgo" data-v="${Math.max(1, STEPS.indexOf(r.r))}"><b>${esc(r.name)}</b><span class="num">${r.unit ? euro(r.unit * r.q, 0) : '–'}</span><small>${r.role}${r.q > 1 ? ` · ${r.q}${$T[519]}` : ''}</small></button>`).join('')}${$T[1266]}${coverRows(needNow(), P)}${$T[1267]}${state.extras.map(e => `<div class="mg hd"><span>${esc(e.n)}</span><span class="num">${euro(e.v, 0)}</span></div>`).join('')}${extraChips()}${$T[1268]}${buildsBlock()}`;
   else
-    mid = `${recCards(k)}<details class="hq" id="st-all"${renderSteps.all ? ' open' : ''}${$T[1267]}${openRole === k && adding ? addForm() : picker(k)}</details>${k === 'storage' ? disksBlock() : k === 'psu' ? psuBlock() : k === 'fan' ? ventBlock() : ''}`;
-  $('tab-parts').innerHTML = `${$T[1272]}${at + 1} de ${STEPS.length}</small><h2>${title}${INFO[k] ? I(k) : k === 'need' ? I('passos') : ''}${$T[1273]}${stepBars()}<div class="stm">${mid}</div>
-    <div class="stn">${at ? `<button type="button" class="btn" data-act="stgo" data-v="${at - 1}${$T[1268]}${euro(B.total, 0)}</b><small>${temps().noise} dB · ${dec(P.m.volume.toFixed(0))} L</small></p>` : '<span></span>'}${last ? $T[1269] : `<button type="button" class="btn pri" data-act="stnext"${k === 'need' && !state.need.uses.length ? ' disabled' : ''}>${k === 'need' ? $T[1270] : $T[1271]}</button>`}</div>`;
+    mid = `${recCards(k)}<details class="hq" id="st-all"${renderSteps.all ? ' open' : ''}${$T[1269]}${openRole === k && adding ? addForm() : picker(k)}</details>${k === 'storage' ? disksBlock() : k === 'psu' ? psuBlock() : k === 'fan' ? ventBlock() : ''}`;
+  $('tab-parts').innerHTML = `${$T[1274]}${at + 1} de ${STEPS.length}</small><h2>${title}${INFO[k] ? I(k) : k === 'need' ? I('passos') : ''}${$T[1275]}${stepBars()}<div class="stm">${mid}</div>
+    <div class="stn">${at ? `<button type="button" class="btn" data-act="stgo" data-v="${at - 1}${$T[1270]}${euro(B.total, 0)}</b><small>${temps().noise} dB · ${dec(P.m.volume.toFixed(0))} L</small></p>` : '<span></span>'}${last ? $T[1271] : `<button type="button" class="btn pri" data-act="stnext"${k === 'need' && !state.need.uses.length ? ' disabled' : ''}>${k === 'need' ? $T[1272] : $T[1273]}</button>`}</div>`;
   if (!last && k !== 'need' && !adding) renderOpts(k);
   diskOpts();
 }
@@ -16594,7 +16599,7 @@ const stepSet = (r, id) => {
   const moved = PART_ROLES.filter(q => q !== r && n[q] !== state[q]);
   keep(() => change(n));
   stepShow();
-  if (moved.length) toast(`${$T[1274]}${moved.map(q => ROLES[q].toLowerCase()).join(', ')}.`);
+  if (moved.length) toast(`${$T[1276]}${moved.map(q => ROLES[q].toLowerCase()).join(', ')}.`);
 };
 const ACT_STEPS = {
   steps: () => {
@@ -16615,7 +16620,7 @@ const ACT_STEPS = {
     setTimeout(() => {
       // Es parteix de la proposta que ho cobreix tot
       const o = propose({ ...needNow(), win: false, asm: false, keep: false }).res,
-        q = o.find(x => x[0] !== $T[1119]) || o[0];
+        q = o.find(x => x[0] !== $T[1121]) || o[0];
       state.maxEur = state.need.budget;
       if (q) change(q[2].s);
       stepTo(1);
@@ -16707,13 +16712,13 @@ function readCat(text) {
   try {
     return parseCat(text);
   } catch (e) {
-    return { err: `${$T[1275]}${e.message}` };
+    return { err: `${$T[1277]}${e.message}` };
   }
 }
 function parseCat(text) {
   text = String(text).replace(/^\ufeff/, '').trim();
-  if (!text) return { err: $T[1276] };
-  if (/^<(!doctype|html)/i.test(text)) return { err: $T[1277] };
+  if (!text) return { err: $T[1278] };
+  if (/^<(!doctype|html)/i.test(text)) return { err: $T[1279] };
   let j = {};
   if (/^[[{]/.test(text)) {
     try {
@@ -16722,8 +16727,8 @@ function parseCat(text) {
       return { err: `${$T[978]}${e.message}` };
     }
     if (Array.isArray(j)) j = { peces: j };
-    if (j.format > CAT_FMT) return { err: $T[1278] };
-    if (!Array.isArray(j.peces) && !j.preus && !j.retirades) return { err: $T[1279] };
+    if (j.format > CAT_FMT) return { err: $T[1280] };
+    if (!Array.isArray(j.peces) && !j.preus && !j.retirades) return { err: $T[1281] };
   }
   const isJson = /^[[{]/.test(text),
     rows = isJson && !(j.peces || []).length ? [] : parseParts(isJson ? JSON.stringify(j.peces) : text),
@@ -16733,7 +16738,7 @@ function parseCat(text) {
     if (r.err) return out.bad.push(r.name ? `${plain(r.name, 60)}: ${r.err}` : r.err);
     const x = r.x || {},
       id = x.id && /^[a-z0-9][a-z0-9-]{0,89}$/.test(x.id) ? x.id : 'o-' + slugId(r.d.name).slice(0, 80);
-    if (ids.has(`${r.role}:${id}`)) return out.bad.push(`${plain(r.name, 60)}${$T[1280]}`);
+    if (ids.has(`${r.role}:${id}`)) return out.bad.push(`${plain(r.name, 60)}${$T[1282]}`);
     ids.add(`${r.role}:${id}`);
     const { name, ...d } = r.d,
       cl = +x.cl;
@@ -16753,12 +16758,12 @@ function parseCat(text) {
       ...(r.price ? { preu: r.price, botiga: plain(x.botiga, 30) } : {})
     });
   });
-  if (!isJson && !out.peces.length) return { err: out.bad[0] || $T[1276] };
+  if (!isJson && !out.peces.length) return { err: out.bad[0] || $T[1278] };
   const okKey = k => /^[a-z]+:.{1,100}$/.test(k) && PART_ROLES.includes(k.split(':')[0]);
   Object.entries(j.preus && typeof j.preus === 'object' ? j.preus : {}).slice(0, 8000).forEach(([k, v]) => {
     const [e, s] = Array.isArray(v) ? v : [v];
     if (okKey(k) && posN(e)) out.preus[k] = [posN(e), plain(s, 30)];
-    else out.bad.push(`${plain(k, 60)}${$T[1281]}`);
+    else out.bad.push(`${plain(k, 60)}${$T[1283]}`);
   });
   if (Array.isArray(j.retirades)) out.retirades = j.retirades.map(String).filter(okKey).slice(0, 8000);
   const g = j.programa,
@@ -16826,7 +16831,7 @@ async function getSheet(url) {
   throw err;
 }
 const hosted = () => /^https?:$/.test(location.protocol);
-const netErr = (n, e) => `${n}: ${e.message === 'html' ? $T[1282] : /^\d+$/.test(e.message) ? `${$T[1283]}${e.message}.` : window.claude ? $T[1284] : $T[1285]}`;
+const netErr = (n, e) => `${n}: ${e.message === 'html' ? $T[1284] : /^\d+$/.test(e.message) ? `${$T[1285]}${e.message}.` : window.claude ? $T[1286] : $T[1287]}`;
 // Fa visible el que acaba d'arribar sense perdre el muntatge ni la posició
 function showCats() {
   const s = JSON.stringify(state);
@@ -16869,7 +16874,7 @@ async function checkUpd(manual) {
     } catch (e) {
       ko++;
       // Una còpia sense cataleg.json al costat és normal: només es diu si s'ha demanat
-      if (S.cat || manual) UPD.msg.push(e.say ? `${$T[1286]}${e.say}` : e.message === '404' && !S.cat ? $T[1287] : netErr($T[1288], e));
+      if (S.cat || manual) UPD.msg.push(e.say ? `${$T[1288]}${e.say}` : e.message === '404' && !S.cat ? $T[1289] : netErr($T[1290], e));
     }
   }
   const B = offCat().botiga || {},
@@ -16885,25 +16890,25 @@ async function checkUpd(manual) {
       ok++;
     } catch (e) {
       ko++;
-      UPD.msg.push(e.say ? `${$T[1289]}${e.say}` : netErr($T[478], e));
+      UPD.msg.push(e.say ? `${$T[1291]}${e.say}` : netErr($T[478], e));
     }
   } else if (UPD.own) {
     UPD.own = null;
     UPD.rawOwn = '';
   }
-  UPD.bad = [...offCat().bad, ...(UPD.own ? UPD.own.bad : []), ...putCats().map(k => `${plain(k, 60)}${$T[1290]}`)];
+  UPD.bad = [...offCat().bad, ...(UPD.own ? UPD.own.bad : []), ...putCats().map(k => `${plain(k, 60)}${$T[1292]}`)];
   if (price) {
     try {
       const r = readTariff(await getSheet(price));
       if (r.err) throw Object.assign(new Error(), { say: r.err });
-      if (!r.hit.length) throw Object.assign(new Error(), { say: $T[1291] });
+      if (!r.hit.length) throw Object.assign(new Error(), { say: $T[1293] });
       OWN.tar = Object.fromEntries(r.hit.map(h => [h.k, h.t]));
       UPD.price = price;
-      if (r.miss.length) UPD.bad.push(`${r.miss.length}${$T[1292]}`);
+      if (r.miss.length) UPD.bad.push(`${r.miss.length}${$T[1294]}`);
       ok++;
     } catch (e) {
       ko++;
-      UPD.msg.push(e.say ? `${$T[1293]}${e.say}` : netErr($T[1005], e));
+      UPD.msg.push(e.say ? `${$T[1295]}${e.say}` : netErr($T[1007], e));
     }
   } else if (UPD.price) {
     // La llista venia d'un enllaç que ja no hi és
@@ -16913,7 +16918,7 @@ async function checkUpd(manual) {
   if (!OWN.name && B.nom) Object.assign(OWN, { name: B.nom, info: OWN.info || B.info });
   if (first && B.mostra) OWN.cat = B.mostra;
   UPD.busy = false;
-  UPD.ok = manual && !ko && ok ? $T[1294] : '';
+  UPD.ok = manual && !ko && ok ? $T[1296] : '';
   const diff = JSON.stringify([UPD.raw, UPD.rawOwn, OWN.tar]) !== was;
   if (ok) UPD.at = Date.now();
   if (ok) saveUpd();
@@ -16924,11 +16929,11 @@ async function checkUpd(manual) {
   const g = offCat().programa;
   if (g && verCmp(g.versio, VERSION) > 0 && UPD.news !== g.versio) {
     UPD.news = g.versio;
-    toast(`${$T[1295]}${g.versio} del programa.`, hosted() ? $T[1296] : g.url ? $T[1297] : '', newProgram);
+    toast(`${$T[1297]}${g.versio} del programa.`, hosted() ? $T[1298] : g.url ? $T[1299] : '', newProgram);
   } else if (diff && !(first && !manual)) {
     const n = CATALOG_N() - n0;
-    toast(n > 0 ? `${$T[1300]}${n} ${n === 1 ? $T[1298] : $T[1299]}.` : $T[1301]);
-  } else if (manual) toast(ko ? $T[1302] : ok ? $T[1303] : $T[1304]);
+    toast(n > 0 ? `${$T[1302]}${n} ${n === 1 ? $T[1300] : $T[1301]}.` : $T[1303]);
+  } else if (manual) toast(ko ? $T[1304] : ok ? $T[1305] : $T[1306]);
 }
 const CATALOG_N = () => Object.values(FULL || CATALOG).reduce((a, l) => a + l.length, 0);
 const newProgram = () => (hosted() ? location.reload() : offCat().programa.url && window.open(offCat().programa.url, '_blank', 'noopener'));
@@ -16940,12 +16945,12 @@ const updHtml = () => {
     B = o.botiga || {},
     at = UPD.at && new Date(UPD.at),
     link = (k, t, ph) => `<label class="f wide">${t}<input type="url" inputmode="url" data-src="${k}" maxlength="600" autocomplete="off" spellcheck="false" placeholder="${ph}" value="${esc(S[k])}"></label>`;
-  return `${installer.e ? $T[1305] : ''}${$T[1319]}${o.versio ? `del ${esc(verDate(o.versio))}` : "propi"}${$T[502]}${n}${$T[1320]}${at ? `${$T[1306]}${at.toLocaleDateString($T[181])}${$T[1307]}${at.toLocaleTimeString($T[181], { hour: '2-digit', minute: '2-digit' })}.` : hosted() ? '' : $T[1308]}</p>
-    ${g && verCmp(g.versio, VERSION) > 0 ? `${$T[1309]}${esc(g.versio)}${$T[1310]}${VERSION}.</p>` : ''}${UPD.ok ? `<p style="margin:0 0 10px"><b>${UPD.ok}</b></p>` : ''}${UPD.msg.map(m => `<p class="err" style="margin:0 0 10px">${esc(m)}</p>`).join('')}
+  return `${installer.e ? $T[1307] : ''}${$T[1321]}${o.versio ? `del ${esc(verDate(o.versio))}` : "propi"}${$T[502]}${n}${$T[1322]}${at ? `${$T[1308]}${at.toLocaleDateString($T[181])}${$T[1309]}${at.toLocaleTimeString($T[181], { hour: '2-digit', minute: '2-digit' })}.` : hosted() ? '' : $T[1310]}</p>
+    ${g && verCmp(g.versio, VERSION) > 0 ? `${$T[1311]}${esc(g.versio)}${$T[1312]}${VERSION}.</p>` : ''}${UPD.ok ? `<p style="margin:0 0 10px"><b>${UPD.ok}</b></p>` : ''}${UPD.msg.map(m => `<p class="err" style="margin:0 0 10px">${esc(m)}</p>`).join('')}
     ${UPD.bad.length ? `<details class="hq"><summary>${UPD.bad.length} ${UPD.bad.length === 1 ? $T[459] : 'avisos'}</summary>${UPD.bad.slice(0, 20).map(b => `<p class="imp">${esc(b)}</p>`).join('')}</details>` : ''}
-    <div class="wrapb"><button type="button" class="btn pri" data-act="updnow"${UPD.busy ? ' disabled' : ''}>${UPD.busy ? $T[1311] : $T[1312]}${$T[1321]}${g && verCmp(g.versio, VERSION) > 0 && (hosted() || g.url) ? $T[1313] : ''}</div><input type="file" id="upd-file" accept=".json,.csv,application/json,text/csv" hidden>
-    <details class="hq" id="upd-src"${UPD.open ? ' open' : ''}${$T[1322]}${INFO.actualitza[1]}</p>
-      <div class="fields">${link('price', $T[1314], B.preus ? $T[1315] : 'https://docs.google.com/spreadsheets/…')}${link('parts', $T[1316], B.peces ? $T[1315] : 'https://docs.google.com/spreadsheets/…')}${link('cat', $T[1317], hosted() ? $T[1318] : 'https://…/cataleg.json')}${$T[1323]}`;
+    <div class="wrapb"><button type="button" class="btn pri" data-act="updnow"${UPD.busy ? ' disabled' : ''}>${UPD.busy ? $T[1313] : $T[1314]}${$T[1323]}${g && verCmp(g.versio, VERSION) > 0 && (hosted() || g.url) ? $T[1315] : ''}</div><input type="file" id="upd-file" accept=".json,.csv,application/json,text/csv" hidden>
+    <details class="hq" id="upd-src"${UPD.open ? ' open' : ''}${$T[1324]}${INFO.actualitza[1]}</p>
+      <div class="fields">${link('price', $T[1316], B.preus ? $T[1317] : 'https://docs.google.com/spreadsheets/…')}${link('parts', $T[1318], B.peces ? $T[1317] : 'https://docs.google.com/spreadsheets/…')}${link('cat', $T[1319], hosted() ? $T[1320] : 'https://…/cataleg.json')}${$T[1325]}`;
 };
 const paintUpd = () => {
   const e = $('upd');
@@ -16993,7 +16998,7 @@ function updEvent(e) {
     const v = e.target.value.trim(),
       u = httpsUrl(v);
     if (v && !u) {
-      toast($T[1324]);
+      toast($T[1326]);
       return true;
     }
     OWN.src[d.src] = u;
@@ -17017,7 +17022,7 @@ function updEvent(e) {
       saveUpd();
       showCats();
       paintUpd();
-      toast(`${c.peces.length}${$T[1325]}${Object.keys(c.preus).length}${$T[1326]}`);
+      toast(`${c.peces.length}${$T[1327]}${Object.keys(c.preus).length}${$T[1328]}`);
     });
     return true;
   }
@@ -17208,7 +17213,7 @@ const qrRuns = M =>
     for (let x = 0; x < r.length; x++) if (r[x]) (x && r[x - 1] ? o[o.length - 1][2]++ : o.push([x, y, 1]));
     return o;
   });
-const qrSvg = M => `<svg class="qr" viewBox="-4 -4 ${M.length + 8} ${M.length + 8}${$T[1327]}${M.length + 8}v${M.length + 8}h-${M.length + 8}z"/><path fill="#000" d="${qrRuns(M).map(([x, y, w]) => `M${x} ${y}h${w}v1h-${w}z`).join('')}"/></svg>`;
+const qrSvg = M => `<svg class="qr" viewBox="-4 -4 ${M.length + 8} ${M.length + 8}${$T[1329]}${M.length + 8}v${M.length + 8}h-${M.length + 8}z"/><path fill="#000" d="${qrRuns(M).map(([x, y, w]) => `M${x} ${y}h${w}v1h-${w}z`).join('')}"/></svg>`;
 
 // Adreça pública del programa: la mateixa pàgina si és en una web, o la que s'hagi escrit
 const inWeb = () => location.protocol === 'https:' && !window.claude;
@@ -17218,19 +17223,19 @@ function shareText() {
   const B = budget(state, P),
     no = state.doc.noPrice,
     u = shareUrl();
-  return [state.doc.title || `${$T[912]}${P.g.none ? P.cpu.name : `${P.g.short} i ${P.cpu.name}`}`, '', ...B.rows.filter(r => !r.stock).map(r => `${r.role}: ${r.name}${r.q > 1 ? ` (${r.q}${$T[1328]}` : ''}`), ...(no ? [] : ['', `${$T[1329]}${euro(B.total, 0)}${$T[1330]}`]), ...(OWN.name ? ['', OWN.name] : []), ...(u ? ['', u] : [])].join('\n');
+  return [state.doc.title || `${$T[912]}${P.g.none ? P.cpu.name : `${P.g.short} i ${P.cpu.name}`}`, '', ...B.rows.filter(r => !r.stock).map(r => `${r.role}: ${r.name}${r.q > 1 ? ` (${r.q}${$T[1330]}` : ''}`), ...(no ? [] : ['', `${$T[1331]}${euro(B.total, 0)}${$T[1332]}`]), ...(OWN.name ? ['', OWN.name] : []), ...(u ? ['', u] : [])].join('\n');
 }
 const shareHtml = () => {
   const u = shareUrl(),
     M = u && qrMatrix(u);
-  return `${u ? `${M ? `<div class="qrw">${qrSvg(M)}${$T[1331]}` : ''}
-    <div class="wrapb">${navigator.share ? $T[1332] : ''}<button type="button" class="btn${navigator.share ? '' : ' pri'}${$T[1334]}${M ? $T[1333] : ''}</div>` : `<div class="wrapb">${navigator.share ? $T[1335] : ''}<button type="button" class="btn${navigator.share ? '' : ' pri'}${$T[1336]}`}
-    ${inWeb() ? '' : `${$T[1339]}${I('enllac')}</span><input type="url" inputmode="url" id="own-web" maxlength="600" autocomplete="off" spellcheck="false" placeholder="https://…" value="${esc(OWN.web)}"></label><p class="note" style="margin:8px 0 0">${OWN.web ? $T[1337] : $T[1338]}</p>`}`;
+  return `${u ? `${M ? `<div class="qrw">${qrSvg(M)}${$T[1333]}` : ''}
+    <div class="wrapb">${navigator.share ? $T[1334] : ''}<button type="button" class="btn${navigator.share ? '' : ' pri'}${$T[1336]}${M ? $T[1335] : ''}</div>` : `<div class="wrapb">${navigator.share ? $T[1337] : ''}<button type="button" class="btn${navigator.share ? '' : ' pri'}${$T[1338]}`}
+    ${inWeb() ? '' : `${$T[1341]}${I('enllac')}</span><input type="url" inputmode="url" id="own-web" maxlength="600" autocomplete="off" spellcheck="false" placeholder="https://…" value="${esc(OWN.web)}"></label><p class="note" style="margin:8px 0 0">${OWN.web ? $T[1339] : $T[1340]}</p>`}`;
 };
 const ACT_SHARE = {
-  share: () => openDlg($T[1340], `<div id="shr">${shareHtml()}</div>`),
-  shlink: () => copyText(shareUrl(), $T[1341]),
-  shtext: () => copyText(shareText(), $T[1342]),
+  share: () => openDlg($T[1342], `<div id="shr">${shareHtml()}</div>`),
+  shlink: () => copyText(shareUrl(), $T[1343]),
+  shtext: () => copyText(shareText(), $T[1344]),
   shsend: () => navigator.share({ title: 'PC Builder 3D', text: shareText() }).catch(() => {}),
   shqr: () => {
     const M = qrMatrix(shareUrl()),
@@ -17259,7 +17264,7 @@ function shareEvent(e) {
   if (e.type !== 'change') return true;
   const v = e.target.value.trim(),
     u = httpsUrl(v).replace(/#.*$/, '');
-  if (v && !u) toast($T[1324]);
+  if (v && !u) toast($T[1326]);
   else {
     OWN.web = u;
     saveOwn();
@@ -17280,7 +17285,7 @@ function openHash() {
     state.seen = true;
     pendingCode = lost.length ? m[0] : '';
     refresh();
-    toast(lost.length ? `${$T[1343]}${lost.map(r => ROLES[r].toLowerCase()).join(', ')}.` : $T[1344], $T[1345], ACT.undo);
+    toast(lost.length ? `${$T[1345]}${lost.map(r => ROLES[r].toLowerCase()).join(', ')}.` : $T[1346], $T[1347], ACT.undo);
   } catch (e) {
     toast(e.message);
   }
@@ -17291,7 +17296,7 @@ const retryHash = () => {
   pendingCode = '';
   try {
     undo.pop();
-    if (!openCode(c).length) toast($T[1344]);
+    if (!openCode(c).length) toast($T[1346]);
   } catch (_) {}
 };
 // Aplicació instal·lable: només en una web pròpia i si els fitxers hi són
@@ -17420,7 +17425,7 @@ function initWeb() {
       .filter(b => b && b.c && typeof b.c === 'object')
       .slice(0, 12)
       .map(b => ({
-        n: String(b.n || $T[1346]).slice(0, 40),
+        n: String(b.n || $T[1348]).slice(0, 40),
         c: Object.fromEntries(CONFIG_KEYS.map(k => [k, PART_ROLES.includes(k) ? (byId(k, b.c[k]) || { id: DEFAULTS[k] }).id : k === 'disks' ? cleanDisks(b.c.disks) : (b.c[k] ?? DEFAULTS[k])]))
       }));
     const oneOf = (k, o) => {
@@ -17510,15 +17515,15 @@ function initWeb() {
   function verdict() {
     const v = $('verdict');
     v.dataset.l = P.crit ? 'crit' : P.warn ? 'warn' : 'ok';
-    v.textContent = P.crit ? `${P.crit} ${P.crit === 1 ? 'error' : $T[457]}` : P.warn ? `${P.warn} ${P.warn === 1 ? $T[459] : 'avisos'}` : $T[1347];
+    v.textContent = P.crit ? `${P.crit} ${P.crit === 1 ? 'error' : $T[457]}` : P.warn ? `${P.warn} ${P.warn === 1 ? $T[459] : 'avisos'}` : $T[1349];
   }
   // Idioma i aparença
   const prefsHtml = () => {
     const row = (t, h) => `<h3 class="sub">${t}</h3>${h}`,
       seg = (act, cur, o) => `<div class="wrapb">${Object.entries(o).map(([v, n]) => `<button type="button" class="btn" data-act="${act}" data-v="${v}" aria-pressed="${v === cur}">${n}</button>`).join('')}</div>`;
     return `${row('Idioma', seg('lang', LANG, { ca: 'Català', es: 'Castellano' }))}
-      ${row($T[1348], seg('ptxt', state.txt, { m: 'Normal', l: $T[1349] }))}
-      ${row('Tema', seg('ptheme', state.theme, { auto: $T[1350], studio: $T[1351], dark: $T[1352], blueprint: $T[1353] }))}
+      ${row($T[1350], seg('ptxt', state.txt, { m: 'Normal', l: $T[1351] }))}
+      ${row('Tema', seg('ptheme', state.theme, { auto: $T[1352], studio: $T[1353], dark: $T[1354], blueprint: $T[1355] }))}
       ${row(`${$T[743]}${I('actualitza')}`, `<div id="upd">${updHtml()}</div>`)}`;
   };
   function refresh(rebuild = true) {
@@ -17569,7 +17574,7 @@ function initWeb() {
 
   /* ---- pestanyes ---- */
   const TAB_ALL = ['parts', 'budget', 'report', 'audit', 'view', 'docs', 'help'];
-  const TABS = { parts: $T[478], budget: $T[441], report: $T[1354], audit: $T[753], view: 'Vista', docs: $T[755] };
+  const TABS = { parts: $T[478], budget: $T[441], report: $T[1356], audit: $T[753], view: 'Vista', docs: $T[755] };
   function renderTab() {
     $('tabs').innerHTML = Object.entries(TABS)
       .map(([k, t]) => `<button type="button" role="tab" id="t-${k}" data-act="tab" data-v="${k}" aria-selected="${state.tab === k}">${t}</button>`)
@@ -17592,53 +17597,53 @@ function initWeb() {
   const dec = v => String(v).replace('.', ',');
   const spec = (r, o) =>
     ({
-      case: () => `${o.ff} · ${dec(o.L)} × ${dec(o.W)} × ${dec(o.H)} mm · ${dec(((o.L * o.W * o.H) / 1e6).toFixed(1))}${$T[1356]}${o.maxGpu} mm${o.gpuOpen ? `, ${o.gpuOpen}${$T[1355]}` : ''}`,
-      mobo: () => `${o.ff} · ${o.socket} · DDR${o.ddr} · ${o.m2 ? `${o.m2} M.2` : `${o.slots}${$T[1357]}`} · ${o.sata} SATA${o.btf ? $T[1358] : ''}`,
-      cpu: () => `${o.socket} · ${o.cores}${$T[1359]}${o.ppt} W`,
+      case: () => `${o.ff} · ${dec(o.L)} × ${dec(o.W)} × ${dec(o.H)} mm · ${dec(((o.L * o.W * o.H) / 1e6).toFixed(1))}${$T[1358]}${o.maxGpu} mm${o.gpuOpen ? `, ${o.gpuOpen}${$T[1357]}` : ''}`,
+      mobo: () => `${o.ff} · ${o.socket} · DDR${o.ddr} · ${o.m2 ? `${o.m2} M.2` : `${o.slots}${$T[1359]}`} · ${o.sata} SATA${o.btf ? $T[1360] : ''}`,
+      cpu: () => `${o.socket} · ${o.cores}${$T[1361]}${o.ppt} W`,
       cooler: () =>
         o.type === 'aio'
           ? `Líquida · radiador de ${o.size} mm`
-          : `${o.type === 'low' ? $T[1360] : o.towers === 2 ? $T[1361] : 'Aire'} · ${o.H}${$T[1362]}`,
-      gpu: () => o.none ? $T[1363] : `${o.vram} GB · ${o.L} × ${o.W} × ${o.H} mm · ${o.tgp} W · ${o.plug}`,
-      ram: () => `${o.gb} GB DDR${o.ddr}${o.mts ? `-${o.mts}` : ''}${o.cl ? ` CL${o.cl}` : ''} · ${dec(o.H)}${$T[1362]}`,
+          : `${o.type === 'low' ? $T[1362] : o.towers === 2 ? $T[1363] : 'Aire'} · ${o.H}${$T[1364]}`,
+      gpu: () => o.none ? $T[1365] : `${o.vram} GB · ${o.L} × ${o.W} × ${o.H} mm · ${o.tgp} W · ${o.plug}`,
+      ram: () => `${o.gb} GB DDR${o.ddr}${o.mts ? `-${o.mts}` : ''}${o.cl ? ` CL${o.cl}` : ''} · ${dec(o.H)}${$T[1364]}`,
       psu: () => `${o.fmt} · ${o.watt} W · ${o.L} mm${EFF_NAME[o.eff] ? ` · ${EFF_NAME[o.eff]}` : ''}${o.hp === 1 ? ' · 12V-2x6' : ''}`,
-      storage: () => (o.k === 'hdd' ? `${$T[1364]}${tbText(o.tb)} · ${o.rpm} rpm` : o.k === 'sata' ? `SSD SATA de 2,5" · ${tbText(o.tb)}` : `SSD M.2 NVMe Gen${o.gen} · ${tbText(o.tb)}`),
+      storage: () => (o.k === 'hdd' ? `${$T[1366]}${tbText(o.tb)} · ${o.rpm} rpm` : o.k === 'sata' ? `SSD SATA de 2,5" · ${tbText(o.tb)}` : `SSD M.2 NVMe Gen${o.gen} · ${tbText(o.tb)}`),
       fan: () => `${o.S} mm · ${airText(o.cfm * 1.699)} · ${dec(o.mm)} mmH₂O · ${dec(o.db)} dB${o.rgb ? ' · RGB' : ''}`
     })[r]();
   // Prova cada opció dins del muntatge actual i en diu el resultat
   function fitTag(role, id) {
     const p = solve({ ...state, [role]: id, ...(role === 'case' ? { psuPos: 'auto', psuFan: 'auto' } : null) }),
       c = p.checks.find(c => c.roles.includes(role) && c.level !== 'ok' && c.id !== 'est' && countsNow(c, role));
-    if (!c) return ['ok', $T[1365]];
+    if (!c) return ['ok', $T[1367]];
     const mmv = /mm$/.test(c.value) ? c.value.replace('-', '−') : null;
     return [
       c.level,
       mmv ||
         {
           socket: $T[245],
-          ff: $T[1366],
-          psuFmt: $T[1366],
-          psuAcc: $T[1367],
-          psuAir: $T[1368],
-          load: $T[1369],
-          slots: $T[1370],
-          cables: $T[1371],
-          cap: $T[1372],
+          ff: $T[1368],
+          psuFmt: $T[1368],
+          psuAcc: $T[1369],
+          psuAir: $T[1370],
+          load: $T[1371],
+          slots: $T[1372],
+          cables: $T[1373],
+          cap: $T[1374],
           btf: $T[385],
           rad: 'Radiador',
           fans: $T[65],
-          ddr: $T[1373],
-          mount: $T[1374],
+          ddr: $T[1375],
+          mount: $T[1376],
           hp: $T[356],
-          m2: $T[1375],
-          m2n: $T[1376],
-          sataN: $T[1377],
-          bays: $T[1378],
-          bays2: $T[1378],
-          boot: $T[1379],
+          m2: $T[1377],
+          m2n: $T[1378],
+          sataN: $T[1379],
+          bays: $T[1380],
+          bays2: $T[1380],
+          boot: $T[1381],
           m2share: 'Mira el manual'
         }[c.id] ||
-        $T[1380]
+        $T[1382]
     ];
   }
 
@@ -17654,7 +17659,7 @@ function initWeb() {
     same = (...a) => Object.fromEntries(a.map(v => [v, v]));
   const FACET = {
     case: [
-      [$T[1381], { low: $T[1382], itx: 'Mini-ITX', sff: $T[1383], tower: 'Torre' }, (x, v) => caseStyle(x) === v],
+      [$T[1383], { low: $T[1384], itx: 'Mini-ITX', sff: $T[1385], tower: 'Torre' }, (x, v) => caseStyle(x) === v],
       ['Placa', { ATX: 'ATX', mATX: 'mATX', ITX: 'Mini-ITX' }, eq('ff')],
       [
         $T[63],
@@ -17664,55 +17669,55 @@ function initWeb() {
     ],
     mobo: [
       [$T[245], same(...SOCKETS), eq('socket')],
-      [$T[1366], { ATX: 'ATX', mATX: 'mATX', ITX: 'Mini-ITX' }, eq('ff')],
+      [$T[1368], { ATX: 'ATX', mATX: 'mATX', ITX: 'Mini-ITX' }, eq('ff')],
       [$T[62], { 5: 'DDR5', 4: 'DDR4' }, eq('ddr')]
     ],
     cpu: [[$T[245], same(...SOCKETS), eq('socket')]],
     cooler: [
       [
         $T[896],
-        { tower: 'Aire, torre', low: $T[1384], 240: 'Líquida 240', 280: 'Líquida 280', 360: 'Líquida 360' },
+        { tower: 'Aire, torre', low: $T[1386], 240: 'Líquida 240', 280: 'Líquida 280', 360: 'Líquida 360' },
         (x, v) => (x.type === 'aio' ? String(x.size) === v : x.type === v)
       ]
     ],
     gpu: [
-      [$T[1385], Object.fromEntries(Object.keys(PERF).map((k, i) => ['c' + i, k])), (x, v) => x.short === Object.keys(PERF)[+v.slice(1)]],
+      [$T[1387], Object.fromEntries(Object.keys(PERF).map((k, i) => ['c' + i, k])), (x, v) => x.short === Object.keys(PERF)[+v.slice(1)]],
       [$T[62], { 8: '8 GB', 12: '12 GB', 16: '16 GB', 24: '24 GB', 32: '32 GB' }, eq('vram')]
     ],
     ram: [
       [$T[896], { 5: 'DDR5', 4: 'DDR4' }, eq('ddr')],
-      [$T[1386], { 16: '16 GB', 32: '32 GB', 48: '48 GB', 64: '64 GB', 96: '96 GB', 128: '128 GB' }, eq('gb')]
+      [$T[1388], { 16: '16 GB', 32: '32 GB', 48: '48 GB', 64: '64 GB', 96: '96 GB', 128: '128 GB' }, eq('gb')]
     ],
     psu: [
-      [$T[1366], same('ATX', 'SFX', 'SFX-L'), eq('fmt')],
+      [$T[1368], same('ATX', 'SFX', 'SFX-L'), eq('fmt')],
       [
-        $T[1369],
-        { 550: $T[1387], 750: 'De 700 a 850 W', 1000: 'De 900 a 1100 W', 1200: $T[1388] },
+        $T[1371],
+        { 550: $T[1389], 750: 'De 700 a 850 W', 1000: 'De 900 a 1100 W', 1200: $T[1390] },
         (x, v) => ({ 550: x.watt <= 650, 750: x.watt > 650 && x.watt <= 850, 1000: x.watt > 850 && x.watt <= 1100, 1200: x.watt > 1100 })[v]
       ]
     ],
     storage: [
       [$T[896], { nvme: 'SSD M.2', sata: 'SSD de 2,5"', hdd: $T[217] }, (x, v) => kindOf(x) === v],
       ['PCIe', { 5: 'Gen5', 4: 'Gen4', 3: 'Gen3' }, eq('gen')],
-      [$T[1386], { 1: $T[1389], 2: '2 TB', 4: $T[1390] }, (x, v) => (v === '1' ? x.tb <= 1.1 : v === '2' ? x.tb > 1.1 && x.tb < 3 : x.tb >= 3)]
+      [$T[1388], { 1: $T[1391], 2: '2 TB', 4: $T[1392] }, (x, v) => (v === '1' ? x.tb <= 1.1 : v === '2' ? x.tb > 1.1 && x.tb < 3 : x.tb >= 3)]
     ],
-    fan: [[$T[1391], { 1: $T[1392], 0: $T[1393] }, (x, v) => !!x.rgb === (v === '1')]]
+    fan: [[$T[1393], { 1: $T[1394], 0: $T[1395] }, (x, v) => !!x.rgb === (v === '1')]]
   };
-  const byPrice = r => [$T[1394], x => partPrice(r, x).eur || 1e6];
+  const byPrice = r => [$T[1396], x => partPrice(r, x).eur || 1e6];
   const SORT = {
-    case: { vol: [$T[1395], vol], gpu: [$T[1396], x => -x.maxGpu], cool: [$T[1397], x => -x.maxCool] },
-    mobo: { m2: [$T[1398], x => -(x.m2 || 0)] },
-    cpu: { game: [$T[1399], x => -x.game], work: [$T[1400], x => -x.work], w: [$T[1401], x => x.ppt] },
+    case: { vol: [$T[1397], vol], gpu: [$T[1398], x => -x.maxGpu], cool: [$T[1399], x => -x.maxCool] },
+    mobo: { m2: [$T[1400], x => -(x.m2 || 0)] },
+    cpu: { game: [$T[1401], x => -x.game], work: [$T[1402], x => -x.work], w: [$T[1403], x => x.ppt] },
     cooler: {
-      cap: [$T[1402], x => -x.cap],
-      h: [$T[1403], x => (x.type === 'aio' ? 999 : x.H)],
-      db: [$T[1404], x => (x.est.includes($T[166]) ? 99 : x.db)]
+      cap: [$T[1404], x => -x.cap],
+      h: [$T[1405], x => (x.type === 'aio' ? 999 : x.H)],
+      db: [$T[1406], x => (x.est.includes($T[164]) ? 99 : x.db)]
     },
-    gpu: { perf: [$T[1405], x => -x.perf * 1000 + x.L], L: [$T[1406], x => x.L], w: [$T[1401], x => x.tgp], H: [$T[1407], x => x.H] },
-    ram: { gb: [$T[1402], x => -x.gb], mts: [$T[1408], x => -(x.mts || 0)], H: [$T[1409], x => x.H] },
-    psu: { w: [$T[1410], x => -x.watt], L: [$T[1406], x => x.L], e: [$T[1411], x => -PSU_EFF[x.eff]] },
-    storage: { tb: [$T[1402], x => -x.tb], gen: [$T[1412], x => -x.gen] },
-    fan: { db: [$T[1404], x => x.db], cfm: [$T[1236], x => -x.cfm] }
+    gpu: { perf: [$T[1407], x => -x.perf * 1000 + x.L], L: [$T[1408], x => x.L], w: [$T[1403], x => x.tgp], H: [$T[1409], x => x.H] },
+    ram: { gb: [$T[1404], x => -x.gb], mts: [$T[1410], x => -(x.mts || 0)], H: [$T[1411], x => x.H] },
+    psu: { w: [$T[1412], x => -x.watt], L: [$T[1408], x => x.L], e: [$T[1413], x => -PSU_EFF[x.eff]] },
+    storage: { tb: [$T[1404], x => -x.tb], gen: [$T[1414], x => -x.gen] },
+    fan: { db: [$T[1406], x => x.db], cfm: [$T[1238], x => -x.cfm] }
   };
   Object.keys(SORT).forEach(r => {
     SORT[r].eur = byPrice(r);
@@ -17752,7 +17757,7 @@ function initWeb() {
   };
   const priceTag = (r, x) => {
     const q = partPrice(r, x);
-    return q.eur ? `<br><b class="eurs">${q.kind === 'est' ? $T[1238] : q.kind === 'chip' ? $T[1413] : ''}${euro(q.eur, q.kind === 'est' ? 0 : 2)}</b>${stockTag(r, x)}` : '';
+    return q.eur ? `<br><b class="eurs">${q.kind === 'est' ? $T[1240] : q.kind === 'chip' ? $T[1415] : ''}${euro(q.eur, q.kind === 'est' ? 0 : 2)}</b>${stockTag(r, x)}` : '';
   };
   function renderOpts(r) {
     const el = $('opts-' + r);
@@ -17775,7 +17780,7 @@ function initWeb() {
         }
     }
     const total = all.length.toLocaleString($T[181]);
-    el.innerHTML = `${cpBar(r)}<p class="note num">${!all.length ? $T[1414] : F.fit ? (out.length ? `${$T[1415]}${out.length}${$T[1416]}` : `${$T[1417]}${total}${$T[1418]}`) : `${total} ${all.length === 1 ? $T[1419] : $T[1420]}`}</p>${out.join('')}${more ? `<button type="button" class="more" data-act="more" data-v="${r}${$T[1421]}` : ''}`;
+    el.innerHTML = `${cpBar(r)}<p class="note num">${!all.length ? $T[1416] : F.fit ? (out.length ? `${$T[1417]}${out.length}${$T[1418]}` : `${$T[1419]}${total}${$T[1420]}`) : `${total} ${all.length === 1 ? $T[1421] : $T[1422]}`}</p>${out.join('')}${more ? `<button type="button" class="more" data-act="more" data-v="${r}${$T[1423]}` : ''}`;
   }
   function picker(r) {
     const F = fil(r),
@@ -17785,9 +17790,9 @@ function initWeb() {
       `<select data-fil="${k}" data-r="${r}" aria-label="${label}"${v ? ' class="on"' : ''}><option value="">${label}</option>${Object.entries(o)
         .map(([a, t]) => `<option value="${esc(a)}"${a === v ? ' selected' : ''}>${esc(Array.isArray(t) ? t[0] : t)}</option>`)
         .join('')}</select>`;
-    return `<p class="note lead">${INFO[r][1]}</p><div class="find"><input type="search" id="q-${r}" data-fil="q" data-r="${r}${$T[1423]}${(r === 'fan' ? CATALOG.fan.filter(x => x.S === 120) : CATALOG[r]).length.toLocaleString($T[181])}${$T[1424]}${ROLES[r].toLowerCase()}" autocomplete="off" value="${esc(F.q)}"><div class="fsel">${s('b', 'Marca', Object.fromEntries(brands.map(b => [b, b])), F.b)}${FACET[r].map(([l, o], i) => s('f' + i, l, o, F.f[i])).join('')}${s('s', 'Ordena', SORT[r], F.s)}</div>
-    <label class="fit" for="fit-${r}${$T[1425]}${I('filtres')}</span><input type="checkbox" class="chk" id="fit-${r}" data-fil="fit" data-r="${r}"${F.fit ? ' checked' : ''}></label></div>
-    <div class="opts" id="opts-${r}"></div><div class="row" style="margin:0 0 14px"><button type="button" class="btn" data-act="add" data-v="${r}${$T[1426]}${r}${$T[1427]}${I('propia')}${mine ? `<button type="button" class="btn" data-act="delpart" data-v="${r}${$T[1422]}${esc(byId(r, state[r]).name)}»</button>` : ''}</div>`;
+    return `<p class="note lead">${INFO[r][1]}</p><div class="find"><input type="search" id="q-${r}" data-fil="q" data-r="${r}${$T[1425]}${(r === 'fan' ? CATALOG.fan.filter(x => x.S === 120) : CATALOG[r]).length.toLocaleString($T[181])}${$T[1426]}${ROLES[r].toLowerCase()}" autocomplete="off" value="${esc(F.q)}"><div class="fsel">${s('b', 'Marca', Object.fromEntries(brands.map(b => [b, b])), F.b)}${FACET[r].map(([l, o], i) => s('f' + i, l, o, F.f[i])).join('')}${s('s', 'Ordena', SORT[r], F.s)}</div>
+    <label class="fit" for="fit-${r}${$T[1427]}${I('filtres')}</span><input type="checkbox" class="chk" id="fit-${r}" data-fil="fit" data-r="${r}"${F.fit ? ' checked' : ''}></label></div>
+    <div class="opts" id="opts-${r}"></div><div class="row" style="margin:0 0 14px"><button type="button" class="btn" data-act="add" data-v="${r}${$T[1428]}${r}${$T[1429]}${I('propia')}${mine ? `<button type="button" class="btn" data-act="delpart" data-v="${r}${$T[1424]}${esc(byId(r, state[r]).name)}»</button>` : ''}</div>`;
   }
 
   /* ---- peces pròpies ---- */
@@ -17795,83 +17800,83 @@ function initWeb() {
     N = (a, b, d, opt) => ({ a, b, d, opt });
   const FORM = {
     case: [
-      ['ff', $T[1428], S({ ATX: 'ATX', mATX: 'mATX', ITX: 'Mini-ITX' })],
-      ['kind', $T[1429], S({ 1: $T[10], 2: $T[116] })],
-      ['L', $T[1430], N(300, 660, 460)],
-      ['W', $T[1431], N(150, 360, 230)],
-      ['H', $T[1432], N(240, 660, 480)],
-      ['maxGpu', $T[1433], N(200, 560, 400)],
-      ['maxCool', $T[1434], N(50, 220, 165)],
-      ['maxPsu', $T[1435], N(130, 400, 200)],
-      ['b35', $T[1436], N(0, 12, 1, 1)],
-      ['b25', $T[1437], N(0, 12, 2, 1)],
-      ['front', 'Frontal', S({ m: $T[1438], w: $T[1439], g: $T[436], p: $T[1440] })],
-      ['light', 'Color', S({ 0: $T[1352], 1: $T[1351] })]
+      ['ff', $T[1430], S({ ATX: 'ATX', mATX: 'mATX', ITX: 'Mini-ITX' })],
+      ['kind', $T[1431], S({ 1: $T[10], 2: $T[116] })],
+      ['L', $T[1432], N(300, 660, 460)],
+      ['W', $T[1433], N(150, 360, 230)],
+      ['H', $T[1434], N(240, 660, 480)],
+      ['maxGpu', $T[1435], N(200, 560, 400)],
+      ['maxCool', $T[1436], N(50, 220, 165)],
+      ['maxPsu', $T[1437], N(130, 400, 200)],
+      ['b35', $T[1438], N(0, 12, 1, 1)],
+      ['b25', $T[1439], N(0, 12, 2, 1)],
+      ['front', 'Frontal', S({ m: $T[1440], w: $T[1441], g: $T[436], p: $T[1442] })],
+      ['light', 'Color', S({ 0: $T[1354], 1: $T[1353] })]
     ],
     mobo: [
-      ['ff', $T[1366], S({ ATX: 'ATX', mATX: 'mATX', ITX: 'Mini-ITX' })],
+      ['ff', $T[1368], S({ ATX: 'ATX', mATX: 'mATX', ITX: 'Mini-ITX' })],
       ['socket', $T[245], S(same(...SOCKETS))],
       ['ddr', $T[62], S({ 5: 'DDR5', 4: 'DDR4' }, 5)],
       ['slots', $T[321], S({ 2: '2', 4: '4' }, 4)],
       ['m2', $T[194], N(1, 8, 3)],
-      ['gen', $T[1441], S({ 5: 'Gen5', 4: 'Gen4', 3: 'Gen3' }, 5)],
+      ['gen', $T[1443], S({ 5: 'Gen5', 4: 'Gen4', 3: 'Gen3' }, 5)],
       ['sata', $T[199], N(0, 12, 4, 1)]
     ],
     cpu: [
       ['socket', $T[245], S(same(...SOCKETS))],
-      ['cores', $T[1442], N(2, 64, 8)],
-      ['ppt', $T[1443], N(35, 400, 120)],
-      ['game', $T[1444], N(1, 100, '', 1)],
-      ['work', $T[1445], N(1, 100, '', 1)]
+      ['cores', $T[1444], N(2, 64, 8)],
+      ['ppt', $T[1445], N(35, 400, 120)],
+      ['game', $T[1446], N(1, 100, '', 1)],
+      ['work', $T[1447], N(1, 100, '', 1)]
     ],
     cooler: [
-      ['type', $T[896], S({ tower: 'Aire, torre', low: $T[1360], aio: 'Líquida' })],
-      ['H', $T[1432], N(25, 180, 155), 'air'],
-      ['W', $T[1431], N(60, 170, 125), 'air'],
-      ['L', $T[1446], N(50, 170, 78), 'air'],
-      ['towers', 'Torres', S({ 1: 'Una', 2: $T[1447] }), 'tower'],
+      ['type', $T[896], S({ tower: 'Aire, torre', low: $T[1362], aio: 'Líquida' })],
+      ['H', $T[1434], N(25, 180, 155), 'air'],
+      ['W', $T[1433], N(60, 170, 125), 'air'],
+      ['L', $T[1448], N(50, 170, 78), 'air'],
+      ['towers', 'Torres', S({ 1: 'Una', 2: $T[1449] }), 'tower'],
       ['size', 'Radiador', S({ 240: '240 mm', 280: '280 mm', 360: '360 mm' }), 'aio'],
-      ['T', $T[1448], N(40, 95, 52), 'aio'],
-      ['db', $T[1449], N(12, 50, 28)],
-      ['cap', $T[1245], N(40, 500, '', 1)]
+      ['T', $T[1450], N(40, 95, 52), 'aio'],
+      ['db', $T[1451], N(12, 50, 28, 1)],
+      ['cap', $T[1247], N(40, 500, '', 1)]
     ],
     gpu: [
-      ['chip', $T[1385], S(Object.fromEntries([...Object.keys(PERF).map(k => [k, k]), ['', $T[1450]]]), 'RTX 5070 Ti')],
-      ['L', $T[1451], N(140, 420, 300)],
-      ['W', $T[1452], N(60, 180, 130)],
-      ['H', $T[1453], N(18, 100, 50)],
-      ['tgp', $T[1454], N(50, 700, 300)],
-      ['vram', $T[1455], N(4, 96, 16)],
+      ['chip', $T[1387], S(Object.fromEntries([...Object.keys(PERF).map(k => [k, k]), ['', $T[1452]]]), 'RTX 5070 Ti')],
+      ['L', $T[1453], N(140, 420, 300)],
+      ['W', $T[1454], N(60, 180, 130)],
+      ['H', $T[1455], N(18, 100, 50)],
+      ['tgp', $T[1456], N(50, 700, 300)],
+      ['vram', $T[1457], N(4, 96, 16)],
       ['fans', $T[65], S({ 1: '1', 2: '2', 3: '3' }, 3)],
-      ['plug', $T[1456], S({ h: '12V-2x6', 1: $T[1457], 2: $T[1458], 3: $T[1459] }, 'h')]
+      ['plug', $T[1458], S({ h: '12V-2x6', 1: $T[1459], 2: $T[1460], 3: $T[1461] }, 'h')]
     ],
     ram: [
       ['ddr', $T[896], S({ 5: 'DDR5', 4: 'DDR4' }, 5)],
-      ['sticks', $T[1460], S({ 1: '1', 2: '2', 4: '4' }, 2)],
-      ['gb', $T[1461], N(8, 512, 32)],
-      ['H', $T[1462], N(25, 75, 40)],
-      ['mts', $T[1463], N(2133, 10000, 6000)]
+      ['sticks', $T[1462], S({ 1: '1', 2: '2', 4: '4' }, 2)],
+      ['gb', $T[1463], N(8, 512, 32)],
+      ['H', $T[1464], N(25, 75, 40)],
+      ['mts', $T[1465], N(2133, 10000, 6000)]
     ],
     psu: [
-      ['fmt', $T[1366], S(same('ATX', 'SFX', 'SFX-L'))],
-      ['watt', $T[1464], N(300, 3000, 850)],
-      ['L', $T[1451], N(90, 250, 150)],
-      ['eff', $T[1465], S({ g: 'Gold', b: $T[151], s: 'Silver', p: 'Platinum', t: 'Titanium' })],
+      ['fmt', $T[1368], S(same('ATX', 'SFX', 'SFX-L'))],
+      ['watt', $T[1466], N(300, 3000, 850)],
+      ['L', $T[1453], N(90, 250, 150)],
+      ['eff', $T[1467], S({ g: 'Gold', b: $T[151], s: 'Silver', p: 'Platinum', t: 'Titanium' })],
       ['hp', 'Cable 12V-2x6', S({ 1: 'Sí', 0: 'No' }, 1)]
     ],
     storage: [
       ['k', $T[896], S({ nvme: 'SSD M.2', sata: 'SSD de 2,5"', hdd: $T[217] })],
       ['gen', 'PCIe', S({ 5: 'Gen5', 4: 'Gen4', 3: 'Gen3' }, 4), 'nvme'],
-      ['rpm', $T[1466], S({ 5400: '5400', 7200: '7200' }), 'hdd'],
-      ['tb', $T[1467], N(0.2, 40, 2)]
+      ['rpm', $T[1468], S({ 5400: '5400', 7200: '7200' }), 'hdd'],
+      ['tb', $T[1469], N(0.2, 40, 2)]
     ],
     fan: [
-      ['S', $T[1468], S({ 120: '120 mm', 140: '140 mm' })],
-      ['th', $T[1453], N(12, 40, 25)],
-      ['cfm', $T[1469], N(20, 180, 60)],
-      ['mm', $T[1470], N(0.3, 15, 2.2)],
-      ['db', $T[1449], N(8, 50, 25)],
-      ['rgb', $T[1471], S({ 0: 'No', 1: 'Sí' })]
+      ['S', $T[1470], S({ 120: '120 mm', 140: '140 mm' })],
+      ['th', $T[1455], N(12, 40, 25)],
+      ['cfm', $T[1471], N(20, 180, 60)],
+      ['mm', $T[1472], N(0.3, 15, 2.2)],
+      ['db', $T[1451], N(8, 50, 25)],
+      ['rgb', $T[1473], S({ 0: 'No', 1: 'Sí' })]
     ]
   };
   const shownFor = (f, d) => !f[3] || (f[3] === 'air' ? d.type !== 'aio' : f[3] === d.type || f[3] === (d.k || 'nvme'));
@@ -17883,13 +17888,13 @@ function initWeb() {
         .trim()
         .slice(0, 60)
     };
-    if (!d.name) return { err: $T[1472], k: 'name' };
+    if (!d.name) return { err: $T[1474], k: 'name' };
     for (const f of FORM[role]) {
       const [k, label, t] = f;
       if (!shownFor(f, { ...raw, ...d })) continue;
       if (t.o) {
         const v = String(raw[k] ?? t.d);
-        if (!Object.prototype.hasOwnProperty.call(t.o, v)) return { err: `${$T[1473]}${label}».`, k };
+        if (!Object.prototype.hasOwnProperty.call(t.o, v)) return { err: `${$T[1475]}${label}».`, k };
         d[k] = KEEP_TEXT.has(k) ? v : +v;
       } else {
         if (t.opt && (raw[k] === undefined || String(raw[k]).trim() === '')) continue;
@@ -17899,11 +17904,11 @@ function initWeb() {
       }
     }
     if (role === 'case') {
-      if (d.maxGpu > d.L - 10) return { err: `${$T[1154]}${d.L}${$T[1474]}${d.L - 10} mm.`, k: 'maxGpu' };
+      if (d.maxGpu > d.L - 10) return { err: `${$T[1156]}${d.L}${$T[1476]}${d.L - 10} mm.`, k: 'maxGpu' };
       if (d.maxCool > d.W - (d.kind === 2 ? 106 : 30))
-        return { err: `${$T[1154]}${d.W}${$T[1475]}${d.W - (d.kind === 2 ? 106 : 30)} mm.`, k: 'maxCool' };
+        return { err: `${$T[1156]}${d.W}${$T[1477]}${d.W - (d.kind === 2 ? 106 : 30)} mm.`, k: 'maxCool' };
       const need = { ATX: 305, mATX: 244, ITX: 170 }[d.ff] + (d.kind === 2 ? 50 : 137);
-      if (d.H < need) return { err: `${$T[1476]}${need}${$T[1477]}`, k: 'H' };
+      if (d.H < need) return { err: `${$T[1478]}${need}${$T[1479]}`, k: 'H' };
     }
     return { d };
   }
@@ -17915,7 +17920,7 @@ function initWeb() {
   function addForm() {
     const r = adding.role,
       v = adding.v;
-    return `${$T[1480]}${esc(v.name || '')}"></label>
+    return `${$T[1482]}${esc(v.name || '')}"></label>
     <div class="fields" style="margin-top:12px">${FORM[r]
       .filter(f => shownFor(f, v))
       .map(
@@ -17929,7 +17934,7 @@ function initWeb() {
           }</label>`
       )
       .join('')}</div>
-    <p id="c-err" class="err" role="alert"${adding.err ? '' : ' hidden'}>${esc(adding.err || '')}</p><div class="row"><button type="button" class="btn pri" data-act="savepart">${adding.id ? $T[1478] : $T[1479]}${$T[1481]}`;
+    <p id="c-err" class="err" role="alert"${adding.err ? '' : ' hidden'}>${esc(adding.err || '')}</p><div class="row"><button type="button" class="btn pri" data-act="savepart">${adding.id ? $T[1480] : $T[1481]}${$T[1483]}`;
   }
   const readForm = () => {
     const v = { ...adding.v };
@@ -17946,9 +17951,9 @@ function initWeb() {
       cg = p.cpu.game,
       cw = p.cpu.work;
     return [
-      [$T[1482], Math.min(100, R(g * 0.72 + cg * 0.28))],
-      [$T[1483], R(g * 0.94 + cg * 0.06)],
-      [$T[1484], Math.min(100, R(cw * 0.72 + Math.min(100, p.r.gb * 0.55) * 0.1 + g * 0.18))]
+      [$T[1484], Math.min(100, R(g * 0.72 + cg * 0.28))],
+      [$T[1485], R(g * 0.94 + cg * 0.06)],
+      [$T[1486], Math.min(100, R(cw * 0.72 + Math.min(100, p.r.gb * 0.55) * 0.1 + g * 0.18))]
     ];
   };
   const priceOf = (c, p) => {
@@ -17961,9 +17966,9 @@ function initWeb() {
     const rows = L.map((b, i) => {
       const p = solve(b.c),
         on = JSON.stringify(b.c) === cur;
-      return `<div class="bld"><div><b>${esc(b.n)}</b><small class="num">${esc(p.c.name)} · ${esc(p.g.short)} · <span class="tag ${p.crit ? 'crit' : p.warn ? 'warn' : 'ok'}">${p.crit ? `${p.crit} ${p.crit === 1 ? 'error' : $T[457]}` : p.warn ? `${p.warn} ${p.warn === 1 ? $T[459] : 'avisos'}` : $T[1365]}</span></small></div><div class="row"><button type="button" class="btn" data-act="bopen" data-v="${i}"${on ? ' disabled' : ''}>${on ? $T[1485] : $T[1486]}</button><button type="button" class="btn" data-act="bcmp" data-v="${i}" aria-pressed="${cmp === i}">Compara</button><button type="button" class="btn" data-act="bdel" data-v="${i}${$T[1487]}`;
+      return `<div class="bld"><div><b>${esc(b.n)}</b><small class="num">${esc(p.c.name)} · ${esc(p.g.short)} · <span class="tag ${p.crit ? 'crit' : p.warn ? 'warn' : 'ok'}">${p.crit ? `${p.crit} ${p.crit === 1 ? 'error' : $T[457]}` : p.warn ? `${p.warn} ${p.warn === 1 ? $T[459] : 'avisos'}` : $T[1367]}</span></small></div><div class="row"><button type="button" class="btn" data-act="bopen" data-v="${i}"${on ? ' disabled' : ''}>${on ? $T[1487] : $T[1488]}</button><button type="button" class="btn" data-act="bcmp" data-v="${i}" aria-pressed="${cmp === i}">Compara</button><button type="button" class="btn" data-act="bdel" data-v="${i}${$T[1489]}`;
     }).join('');
-    return `${$T[1489]}${I('desats')}</h2>${rows || $T[1488]}${$T[1490]}${esc(`${P.g.short} en ${P.c.name.replace(P.c.b, '').trim()}`)}${$T[1491]}${cmp >= 0 && L[cmp] ? compareTable(L[cmp]) : ''}</div>`;
+    return `${$T[1491]}${I('desats')}</h2>${rows || $T[1490]}${$T[1492]}${esc(`${P.g.short} en ${P.c.name.replace(P.c.b, '').trim()}`)}${$T[1493]}${cmp >= 0 && L[cmp] ? compareTable(L[cmp]) : ''}</div>`;
   }
   function compareTable(b) {
     const A = P,
@@ -17977,48 +17982,48 @@ function initWeb() {
       eur = q => (q.t ? `${q.t.toLocaleString($T[181], { maximumFractionDigits: 0 })} €${q.miss ? ' *' : ''}` : '–');
     // dir: 1 = millor com més alt, -1 = millor com més baix, 0 = sense guanyador
     const rows = [
-      [$T[1492], A.crit, B.crit, -1],
+      [$T[1494], A.crit, B.crit, -1],
       ['Avisos', A.warn, B.warn, -1],
       ...pa.map(([l, v], i) => [l, v, pb[i][1], 1]),
       [$T[607], ta.pw.total, tb.pw.total, -1, ' W'],
       [$T[59], ta.cpu, tb.cpu, -1, ' °C'],
       [$T[61], ta.gpu, tb.gpu, -1, ' °C'],
       [$T[611], ta.noise, tb.noise, -1, ' dB'],
-      [$T[1493], Math.round(A.dr.tb * 100) / 100, Math.round(B.dr.tb * 100) / 100, 1, ' TB'],
-      [$T[1494], Math.round(A.m.volume * 10) / 10, Math.round(B.m.volume * 10) / 10, -1, ' L']
+      [$T[1495], Math.round(A.dr.tb * 100) / 100, Math.round(B.dr.tb * 100) / 100, 1, ' TB'],
+      [$T[1496], Math.round(A.m.volume * 10) / 10, Math.round(B.m.volume * 10) / 10, -1, ' L']
     ];
     const diff = PART_ROLES.filter(r => state[r] !== b.c[r]),
-      dkT = l => (l || []).map(id => find('storage', id).name).join(', ') || $T[1495],
+      dkT = l => (l || []).map(id => find('storage', id).name).join(', ') || $T[1497],
       dkD = JSON.stringify(state.disks) !== JSON.stringify(b.c.disks || []);
-    return `${$T[1500]}${I('compara')}${$T[1501]}${esc(b.n)}</th></tr></thead><tbody class="num">${rows.map(([l, x, y, d, u = '']) => `<tr><th>${l}</th><td${x !== y && (x - y) * d > 0 ? ' class="win"' : ''}>${dec(x)}${u}</td><td${x !== y && (y - x) * d > 0 ? ' class="win"' : ''}>${dec(y)}${u}</td></tr>`).join('')}${$T[1502]}${eur(qa)}</td><td>${eur(qb)}</td></tr></tbody></table>
-    ${diff.length || dkD ? `${$T[1497]}${diff.map(r => `<p class="chg"><small>${ROLES[r]}</small>${esc(find(r, state[r]).name)} <span aria-hidden="true">→</span> ${esc(find(r, b.c[r]).name)}</p>`).join('')}${dkD ? `${$T[1496]}${esc(dkT(state.disks))} <span aria-hidden="true">→</span> ${esc(dkT(b.c.disks))}</p>` : ''}` : $T[1498]}${(qa.miss && qa.t) || (qb.miss && qb.t) ? $T[1499] : ''}</div>`;
+    return `${$T[1502]}${I('compara')}${$T[1503]}${esc(b.n)}</th></tr></thead><tbody class="num">${rows.map(([l, x, y, d, u = '']) => `<tr><th>${l}</th><td${x !== y && (x - y) * d > 0 ? ' class="win"' : ''}>${dec(x)}${u}</td><td${x !== y && (y - x) * d > 0 ? ' class="win"' : ''}>${dec(y)}${u}</td></tr>`).join('')}${$T[1504]}${eur(qa)}</td><td>${eur(qb)}</td></tr></tbody></table>
+    ${diff.length || dkD ? `${$T[1499]}${diff.map(r => `<p class="chg"><small>${ROLES[r]}</small>${esc(find(r, state[r]).name)} <span aria-hidden="true">→</span> ${esc(find(r, b.c[r]).name)}</p>`).join('')}${dkD ? `${$T[1498]}${esc(dkT(state.disks))} <span aria-hidden="true">→</span> ${esc(dkT(b.c.disks))}</p>` : ''}` : $T[1500]}${(qa.miss && qa.t) || (qb.miss && qb.t) ? $T[1501] : ''}</div>`;
   }
   const CREDIT = () =>
-    `${$T[1503]}${DB.n.toLocaleString($T[181])}${$T[1504]}${OPENDB[1]}${$T[1505]}${DB.rev}${$T[1506]}`;
+    `${$T[1505]}${DB.n.toLocaleString($T[181])}${$T[1506]}${OPENDB[1]}${$T[1507]}${DB.rev}${$T[1508]}`;
 
   function renderParts() {
     if (state.stp.on) return renderSteps();
     const cur = JSON.stringify(config()),
       chev = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
     $('tab-parts').innerHTML = `
-    ${state.seen ? '' : `${$T[1507]}${X_IC}${$T[1508]}`}
-    ${sumStrip()}${$T[1510]}${I('inici')}</h2><div class="scr">${state.seen ? $T[1509] : ''}${Object.entries(
+    ${state.seen ? '' : `${$T[1509]}${X_IC}${$T[1510]}`}
+    ${sumStrip()}${$T[1512]}${I('inici')}</h2><div class="scr">${state.seen ? $T[1511] : ''}${Object.entries(
       TEMPLATES
     )
       .map(([k, t]) => {
         const { label, ...c } = t;
         return `<button type="button" class="btn" data-act="tpl" data-v="${k}" aria-pressed="${JSON.stringify(Object.fromEntries(CONFIG_KEYS.map(x => [x, c[x]]))) === cur}">${label}</button>`;
       })
-      .join('')}${$T[1511]}${I('peces')}</h2>${PART_ROLES.map(r => {
+      .join('')}${$T[1513]}${I('peces')}</h2>${PART_ROLES.map(r => {
       const o = find(r, state[r]),
         bad = P.checks.find(c => ['crit', 'warn'].includes(c.level) && c.roles[0] === r),
         open = openRole === r;
       return `<div class="part${open ? ' open' : ''}" id="part-${r}"><button type="button" data-act="open" data-v="${r}" aria-expanded="${open}"><span class="dot" style="background:${ROLE_COLOR[r]}"></span><small>${ROLES[r]}${bad ? ` <span class="tag ${bad.level}">${esc(bad.value)}</span>` : ''}</small><b>${esc(o.name)}</b>${chev}</button>${open ? (adding ? addForm() : picker(r)) : ''}</div>`;
-    }).join('')}${$T[1512]}${I('encaixa')}</p></div>
+    }).join('')}${$T[1514]}${I('encaixa')}</p></div>
     ${spaceBlock()}
     ${disksBlock()}
     ${psuBlock()}
-    ${ventBlock()}${$T[1513]}${I('radiador')}</span><select id="sel-aio" data-cfg="aioPos" ${P.co.type === 'aio' ? '' : 'disabled'}>${opts({ auto: $T[431], top: $T[229], front: $T[883], side: 'Lateral' }, state.aioPos, P.co.type === 'aio' ? k => k !== 'auto' && !P.mount.options.includes(k) : null)}</select></label></div>
+    ${ventBlock()}${$T[1515]}${I('radiador')}</span><select id="sel-aio" data-cfg="aioPos" ${P.co.type === 'aio' ? '' : 'disabled'}>${opts({ auto: $T[431], top: $T[229], front: $T[883], side: 'Lateral' }, state.aioPos, P.co.type === 'aio' ? k => k !== 'auto' && !P.mount.options.includes(k) : null)}</select></label></div>
     ${buildsBlock()}
     <p class="note">${CREDIT()}</p>`;
     if (openRole && !adding) renderOpts(openRole);
@@ -18031,7 +18036,7 @@ function initWeb() {
   function diskTry(id) {
     const p = solve({ ...state, disks: [...state.disks, id] }),
       d = p.drives.find(x => x.i === state.disks.length);
-    return !d || !d.ok ? ['crit', d ? d.where : $T[235]] : d.slow ? ['info', `${$T[1514]}${d.gen}`] : ['ok', d.kind === 'nvme' ? `Ranura ${d.slot}, Gen${d.gen}` : $T[236]];
+    return !d || !d.ok ? ['crit', d ? d.where : $T[235]] : d.slow ? ['info', `${$T[1516]}${d.gen}`] : ['ok', d.kind === 'nvme' ? `Ranura ${d.slot}, Gen${d.gen}` : $T[236]];
   }
   function diskOpts() {
     const el = $('dk-list');
@@ -18044,13 +18049,13 @@ function initWeb() {
     // Tots els discos del mateix tipus i generació encaixen igual: només cal provar-ne un de cada
     const memoT = {},
       tag = x => (memoT[`${kindOf(x)}${x.gen}`] ??= diskTry(x.id));
-    el.innerHTML = `<p class="note num">${all.length ? `${all.length}${$T[1515]}` : $T[1516]}</p>${all
+    el.innerHTML = `<p class="note num">${all.length ? `${all.length}${$T[1517]}` : $T[1518]}</p>${all
       .slice(0, DK.n)
       .map(([x, q]) => {
         const [l, t] = tag(x);
-        return `<button type="button" data-act="dkadd" data-v="${x.id}"><b>${esc(x.name)}</b><small class="num">${esc(spec('storage', x))}${q.eur ? `<br><b class="eurs">${q.kind === 'est' ? $T[1238] : ''}${euro(q.eur, q.kind === 'est' ? 0 : 2)}</b> · ${euro(q.eur / x.tb, 0)}${$T[1223]}` : ''}</small><span class="tag num ${l}">${esc(t)}</span></button>`;
+        return `<button type="button" data-act="dkadd" data-v="${x.id}"><b>${esc(x.name)}</b><small class="num">${esc(spec('storage', x))}${q.eur ? `<br><b class="eurs">${q.kind === 'est' ? $T[1240] : ''}${euro(q.eur, q.kind === 'est' ? 0 : 2)}</b> · ${euro(q.eur / x.tb, 0)}${$T[1225]}` : ''}</small><span class="tag num ${l}">${esc(t)}</span></button>`;
       })
-      .join('')}${all.length > DK.n ? $T[1517] : ''}`;
+      .join('')}${all.length > DK.n ? $T[1519] : ''}`;
   }
   function disksBlock() {
     const r = P.dr,
@@ -18058,17 +18063,17 @@ function initWeb() {
     const rows = P.drives
       .map(
         d =>
-          `<div class="dr"><div><b>${esc(d.x.name)}</b><small>${d.i < 0 ? 'Principal · ' : ''}${esc(d.where)}${d.slow ? $T[1518] : ''}</small>${d.ok ? '' : $T[1519]}</div><div class="db">${d.i < 0 ? $T[1520] : `<button type="button" class="btn" data-act="dkdel" data-v="${d.i}${$T[1521]}${esc(d.x.name)}${$T[1522]}`}</div></div>`
+          `<div class="dr"><div><b>${esc(d.x.name)}</b><small>${d.i < 0 ? 'Principal · ' : ''}${esc(d.where)}${d.slow ? $T[1520] : ''}</small>${d.ok ? '' : $T[1521]}</div><div class="db">${d.i < 0 ? $T[1522] : `<button type="button" class="btn" data-act="dkdel" data-v="${d.i}${$T[1523]}${esc(d.x.name)}${$T[1524]}`}</div></div>`
       )
       .join('');
-    return `${$T[1529]}${I('discos')}</h2>
-    <div class="slots">${cell($T[194], r.m2, 'ranuresM2')}${cell($T[199], r.sata, 'sata')}${cell($T[1523], r.big, 'badies')}${cell($T[1524], r.small)}</div>
-    ${rows}<p class="note num" style="margin:8px 0 0">En total, ${tbText(r.tb)}.${P.bays.note ? ` ${esc(P.bays.note)}` : ''}${P.bays.trays && P.trays < 2 ? `${$T[1525]}${P.trays}.` : ''}</p>
-    ${P.bays.trays && r.big.used >= r.big.n && P.trays < 2 ? `<div class="row"><button type="button" class="btn" data-act="trays" data-v="${P.trays + 1}${$T[1526]}` : ''}${$T[1530]}${Object.entries(DK_ADD)
+    return `${$T[1531]}${I('discos')}</h2>
+    <div class="slots">${cell($T[194], r.m2, 'ranuresM2')}${cell($T[199], r.sata, 'sata')}${cell($T[1525], r.big, 'badies')}${cell($T[1526], r.small)}</div>
+    ${rows}<p class="note num" style="margin:8px 0 0">En total, ${tbText(r.tb)}.${P.bays.note ? ` ${esc(P.bays.note)}` : ''}${P.bays.trays && P.trays < 2 ? `${$T[1527]}${P.trays}.` : ''}</p>
+    ${P.bays.trays && r.big.used >= r.big.n && P.trays < 2 ? `<div class="row"><button type="button" class="btn" data-act="trays" data-v="${P.trays + 1}${$T[1528]}` : ''}${$T[1532]}${Object.entries(DK_ADD)
       .map(([k, t]) => `<button type="button" class="btn" data-act="dkkind" data-v="${k}" aria-pressed="${DK.kind === k}">${t}</button>`)
       .join('')}</div>
-    ${DK.kind ? `${$T[1527]}${esc(DK.q)}"></div><div class="opts" id="dk-list"></div>` : ''}
-    ${P.mb.est.length || P.c.est.includes($T[156]) ? `${$T[1528]}${[...P.mb.est, ...P.c.est.filter(x => x === $T[156])].join(', ')}.</p>` : ''}</div>`;
+    ${DK.kind ? `${$T[1529]}${esc(DK.q)}"></div><div class="opts" id="dk-list"></div>` : ''}
+    ${P.mb.est.length || P.c.est.includes($T[156]) ? `${$T[1530]}${[...P.mb.est, ...P.c.est.filter(x => x === $T[156])].join(', ')}.</p>` : ''}</div>`;
   }
   // Alçat esquemàtic d'una posició de la font, dibuixat amb els volums reals
   function psuMini(o) {
@@ -18106,51 +18111,51 @@ function initWeb() {
       rows = shown.length ? shown : list;
     const tag = o =>
       !o.usable
-        ? ['no', `${$T[1531]}${ps.fmt}`]
+        ? ['no', `${$T[1533]}${ps.fmt}`]
         : !o.bad
           ? ['ok', $T[236]]
           : [
               o.bad.level,
               {
-                gpuLen: $T[1532],
-                rad: $T[1533],
-                psuLen: $T[1534],
+                gpuLen: $T[1534],
+                rad: $T[1535],
+                psuLen: $T[1536],
                 psuCable: 'Cables justos',
                 psuFmt: $T[356],
-                psuAcc: $T[1367],
-                psuAir: $T[1368],
-                hit: $T[1380],
-                cables: $T[1371],
-                fans: $T[1535],
-                load: $T[1536]
+                psuAcc: $T[1369],
+                psuAir: $T[1370],
+                hit: $T[1382],
+                cables: $T[1373],
+                fans: $T[1537],
+                load: $T[1538]
               }[o.bad.id] || 'Revisa'
             ];
-    return `${$T[1556]}${I('psuPlace')}</h2><p class="note" style="margin-bottom:12px">${rows.length > 1 ? `${esc(c.name)}${$T[1538]}${rows.length}${$T[1539]}${ps.fmt}.${P.psuAuto ? $T[1537] : ''}` : c.ext || c.mine ? `${$T[1540]}${esc(c.name)}${$T[1541]}` : `${esc(c.name)}${$T[1543]}${hidden ? `${$T[1542]}${ps.fmt}` : ''}.`}</p>
+    return `${$T[1558]}${I('psuPlace')}</h2><p class="note" style="margin-bottom:12px">${rows.length > 1 ? `${esc(c.name)}${$T[1540]}${rows.length}${$T[1541]}${ps.fmt}.${P.psuAuto ? $T[1539] : ''}` : c.ext || c.mine ? `${$T[1542]}${esc(c.name)}${$T[1543]}` : `${esc(c.name)}${$T[1545]}${hidden ? `${$T[1544]}${ps.fmt}` : ''}.`}</p>
     <div class="poses">${rows
       .map(o => {
         const [l, t] = tag(o);
-        return `<button type="button" data-act="pos" data-v="${o.pos.id}" aria-pressed="${o.pos.id === P.pos.id}">${psuMini(o)}<b>${esc(o.pos.n)}${$T[1544]}${o.p.gpuMax}${$T[1545]}${o.p.psuMax || '–'} mm</small><span class="tag ${l}">${t}</span></button>`;
+        return `<button type="button" data-act="pos" data-v="${o.pos.id}" aria-pressed="${o.pos.id === P.pos.id}">${psuMini(o)}<b>${esc(o.pos.n)}${$T[1546]}${o.p.gpuMax}${$T[1547]}${o.p.psuMax || '–'} mm</small><span class="tag ${l}">${t}</span></button>`;
       })
       .join('')}</div>
     <p style="margin-top:12px">${esc(P.pos.tip)}</p>
-    ${rows.length > 1 && !P.psuAuto ? $T[1546] : ''}${$T[1557]}${I('psuFan')}</h3>${
+    ${rows.length > 1 && !P.psuAuto ? $T[1548] : ''}${$T[1559]}${I('psuFan')}</h3>${
       P.pos.fan.length > 1
         ? seg(
             'psufan',
             P.psuDir,
             P.pos.fan.map(f => [f, dirs[f]])
           )
-        : `<p class="note">${dirs[P.pos.fan[0]]}${$T[1547]}`
+        : `<p class="note">${dirs[P.pos.fan[0]]}${$T[1549]}`
     }
     ${
       c.trays
-        ? `${$T[1550]}${I('trays')}</h3>${seg('trays', P.trays, [
+        ? `${$T[1552]}${I('trays')}</h3>${seg('trays', P.trays, [
             [0, $T[265]],
             [1, 'Una'],
-            [2, $T[1447]]
-          ])}${$T[1551]}${P.trays === 2 ? $T[1548] : P.trays ? $T[1549] : $T[336]}${$T[1552]}${P.psuMax}${$T[1553]}${ps.L}.</p>`
+            [2, $T[1449]]
+          ])}${$T[1553]}${P.trays === 2 ? $T[1550] : P.trays ? $T[1551] : $T[336]}${$T[1554]}${P.psuMax}${$T[1555]}${ps.L}.</p>`
         : ''
-    }${$T[1558]}${c.psuRef ? `${$T[1555]}${esc(c.psuRef[1])}" target="_blank" rel="noopener">${esc(c.psuRef[0])}</a>${c.ext ? $T[1554] : ''}</p>` : ''}</div>`;
+    }${$T[1560]}${c.psuRef ? `${$T[1557]}${esc(c.psuRef[1])}" target="_blank" rel="noopener">${esc(c.psuRef[0])}</a>${c.ext ? $T[1556] : ''}</p>` : ''}</div>`;
   }
   // Ventilació: una targeta per a cada ancoratge que la caixa té de veritat
   function ventBlock() {
@@ -18171,40 +18176,40 @@ function initWeb() {
           dir = cur ? cur[2] : DEF_DIR[k],
           fit = ventFit(P, k, S),
           q = t.byPos.find(x => x.k === k && !x.rad),
-          max = `${$T[1559]}${sizes.map(z => `${m[z]} de ${z} mm`).join(' o ')}`;
-        if (bl === k) return `<div class="vc"><b>${POS_NAME[k]}${$T[1560]}`;
+          max = `${$T[1561]}${sizes.map(z => `${m[z]} de ${z} mm`).join(' o ')}`;
+        if (bl === k) return `<div class="vc"><b>${POS_NAME[k]}${$T[1562]}`;
         const lack =
-            fit < m[S] ? `<p class="note">${fit ? `${$T[1561]}${fit} de ${S} mm.` : `${$T[1562]}${S} mm.`}</p>` : '',
+            fit < m[S] ? `<p class="note">${fit ? `${$T[1563]}${fit} de ${S} mm.` : `${$T[1564]}${S} mm.`}</p>` : '',
           models = [...new Set(P.fans.filter(f => f.part === k).map(f => f.m.name))];
         return `<div class="vc"><div class="vh"><b>${POS_NAME[k]}</b><span class="num">${n && q ? `${dir === 'in' ? $T[892] : $T[893]} ${airText(q.q)}` : ''}</span></div><p class="note">${max}${models.length ? `. ${esc(models.join(' i '))}` : ''}</p>${k === 'left' && c.leftNote ? `<p class="note">${c.leftNote}</p>` : ''}${lack}
-      <div class="vr"><div class="stp"><button type="button" data-act="vn" data-k="${k}${$T[1564]}${POS_NAME[k]}"${n ? '' : ' disabled'}>−</button><output class="num">${n}</output><button type="button" data-act="vn" data-k="${k}${$T[1565]}${POS_NAME[k]}"${n < fit ? '' : ' disabled'}>+</button></div>
+      <div class="vr"><div class="stp"><button type="button" data-act="vn" data-k="${k}${$T[1566]}${POS_NAME[k]}"${n ? '' : ' disabled'}>−</button><output class="num">${n}</output><button type="button" data-act="vn" data-k="${k}${$T[1567]}${POS_NAME[k]}"${n < fit ? '' : ' disabled'}>+</button></div>
       ${sizes.length > 1 ? `<div class="mini">${sizes.map(z => `<button type="button" data-act="vs" data-k="${k}" data-v="${z}" aria-pressed="${z === S}">${z}</button>`).join('')}</div>` : ''}
       <div class="mini">${[
         ['in', 'Entra'],
-        ['out', $T[1563]]
+        ['out', $T[1565]]
       ]
         .map(([v, l]) => `<button type="button" data-act="vd" data-k="${k}" data-v="${v}" aria-pressed="${dir === v}"${n ? '' : ' disabled'}>${l}</button>`)
         .join('')}</div></div></div>`;
       })
       .join('');
-    return `${$T[1571]}${I('vent')}</h2>${seg('fset', state.fanSetup, setups)}
-    <p style="margin:10px 0 12px" class="num">${P.fans.length + (P.rad ? (P.co.size === 360 ? 3 : 2) : 0)}${$T[1572]}${airText(t.inn)} · ${t.pa > 0.5 ? $T[1566] : t.pa < -0.5 ? $T[1567] : $T[1568]} · ${t.noise} dB${I('pressio')}</p>
-    ${cards}${$T[1573]}${I('millor')}${$T[1574]}${I('models')}</span><select id="sel-f12" data-cfg="fan">${CATALOG.fan
+    return `${$T[1573]}${I('vent')}</h2>${seg('fset', state.fanSetup, setups)}
+    <p style="margin:10px 0 12px" class="num">${P.fans.length + (P.rad ? (P.co.size === 360 ? 3 : 2) : 0)}${$T[1574]}${airText(t.inn)} · ${t.pa > 0.5 ? $T[1568] : t.pa < -0.5 ? $T[1569] : $T[1570]} · ${t.noise} dB${I('pressio')}</p>
+    ${cards}${$T[1575]}${I('millor')}${$T[1576]}${I('models')}</span><select id="sel-f12" data-cfg="fan">${CATALOG.fan
       .filter(x => x.S === 120)
       .map(x => `<option value="${x.id}"${x.id === state.fan ? ' selected' : ''}>${esc(x.name)}</option>`)
       .join(
         ''
-      )}${$T[1575]}${f14.map(x => `<option value="${x.id}"${x.id === state.fan14 ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}${$T[1576]}${I('velocitat')}</h3>${seg('fmode', state.fanMode, Object.entries(FAN_MODES))}
+      )}${$T[1577]}${f14.map(x => `<option value="${x.id}"${x.id === state.fan14 ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}${$T[1578]}${I('velocitat')}</h3>${seg('fmode', state.fanMode, Object.entries(FAN_MODES))}
     ${
       c.inc
-        ? `${$T[1569]}${I('serie')}</span><input type="checkbox" class="chk" id="chk-stock" data-stock="1"${state.stock ? ' checked' : ''}></label><p class="note">${esc(c.name)} porta ${Object.entries(
+        ? `${$T[1571]}${I('serie')}</span><input type="checkbox" class="chk" id="chk-stock" data-stock="1"${state.stock ? ' checked' : ''}></label><p class="note">${esc(c.name)} porta ${Object.entries(
             c.inc
           )
             .map(([k, v]) => `${v[0]} de ${v[1]} mm (${POS_NAME[k].toLowerCase()})`)
             .join(' i ')}.</p>`
         : ''
     }
-    ${c.ext ? $T[1570] : ''}</div>`;
+    ${c.ext ? $T[1572] : ''}</div>`;
   }
   const opts = (o, v, dis) =>
     Object.entries(o)
@@ -18222,27 +18227,27 @@ function initWeb() {
         `<div class="scr">${Object.entries(o)
           .map(([v, n]) => `<button type="button" class="btn" data-act="${act}" data-v="${v}" aria-pressed="${v === cur}">${n}</button>`)
           .join('')}</div>`;
-    $('tab-view').innerHTML = `${$T[1592]}${I('navega')}</h2><div class="scr">${docBtn('fit', $T[1577])}${docBtn('turn', 'Gira sola')}${docBtn('measure', $T[707])}${docBtn('guide', $T[762], '0')}</div>
+    $('tab-view').innerHTML = `${$T[1594]}${I('navega')}</h2><div class="scr">${docBtn('fit', $T[1579])}${docBtn('turn', 'Gira sola')}${docBtn('measure', $T[707])}${docBtn('guide', $T[762], '0')}</div>
       <div class="fields" style="margin-top:12px">${sel('sel-lens', 'lens', 'Perspectiva', LENSES, 'lent')}${sel('sel-ground', 'ground', $T[689], GROUNDS, 'terra')}</div></div>
     <div>${slide('rng-explode', 'explode', $T[694], 0, 100, 1, FMT.explode, false, 'separa')}
-      <div class="fields" style="margin-top:12px;align-items:end">${sel('sel-clip', 'clipAxis', $T[696], { none: $T[1578], z: $T[1579], x: $T[1580], y: $T[884] }, 'tall')}${slide('rng-clip', 'clipPos', $T[1581], 0, 100, 1, FMT.clipPos, state.clipAxis === 'none')}</div></div>
-    <div><h2>Capes${I('capes')}</h2><div class="tg">${t('chk-case', 'showCase', $T[58])}${t('chk-glass', 'showGlass', $T[436])}${t('chk-front', 'showFront', 'Frontal')}${t('chk-top', 'showTop', $T[229])}${t('chk-right', 'showRight', $T[1582])}${P.c.shroud ? t('chk-shroud', 'showShroud', $T[1583]) : ''}${t('chk-cables', 'showCables', 'Cables')}${t('chk-sag', 'showAntiSag', $T[1584])}${$T[1593]}${t('chk-thermal', 'thermalMode', $T[699], 'calorMapa')}${t('chk-flow', 'showFlow', $T[701], 'flux')}${t('chk-aabb', 'showAABB', $T[1585], 'volums')}${t('chk-xray', 'xray', $T[761])}${t('chk-dims', 'showDims', $T[705], 'cotes')}${t('chk-spin', 'spin', $T[1586])}${t('chk-shadows', 'enableShadows', $T[1587])}${$T[1594]}${sel('sel-theme', 'theme', 'Tema', { auto: $T[1350], studio: $T[1588], dark: $T[1589], blueprint: $T[1590] }, 'tema')}${sel('sel-case-finish', 'caseFinish', $T[685], CASE_FINISHES, 'acabat')}
-      ${sel('sel-cable-color', 'cablePalette', $T[1591], CABLE_PALETTES)}${sel('sel-argb', 'argbMode', $T[687], ARGB_PRESETS, 'argb')}${sel('sel-quality', 'quality', $T[692], QUALITIES, 'qualitat')}${sel('sel-scale-ref', 'scaleRef', $T[709], SCALE_REFS, 'escala')}</div><p class="note" id="scale-ref-info" style="margin-top:8px">${refInfo()}${$T[1595]}${seg('ptxt', state.txt, { m: 'Normal', l: $T[1349] })}${$T[1596]}${seg('pair', state.air, { m3: 'm³/h', cfm: 'CFM' })}${$T[1597]}${state.help ? ' checked' : ''}${$T[1598]}`;
+      <div class="fields" style="margin-top:12px;align-items:end">${sel('sel-clip', 'clipAxis', $T[696], { none: $T[1580], z: $T[1581], x: $T[1582], y: $T[884] }, 'tall')}${slide('rng-clip', 'clipPos', $T[1583], 0, 100, 1, FMT.clipPos, state.clipAxis === 'none')}</div></div>
+    <div><h2>Capes${I('capes')}</h2><div class="tg">${t('chk-case', 'showCase', $T[58])}${t('chk-glass', 'showGlass', $T[436])}${t('chk-front', 'showFront', 'Frontal')}${t('chk-top', 'showTop', $T[229])}${t('chk-right', 'showRight', $T[1584])}${P.c.shroud ? t('chk-shroud', 'showShroud', $T[1585]) : ''}${t('chk-cables', 'showCables', 'Cables')}${t('chk-sag', 'showAntiSag', $T[1586])}${$T[1595]}${t('chk-thermal', 'thermalMode', $T[699], 'calorMapa')}${t('chk-flow', 'showFlow', $T[701], 'flux')}${t('chk-aabb', 'showAABB', $T[1587], 'volums')}${t('chk-xray', 'xray', $T[761])}${t('chk-dims', 'showDims', $T[705], 'cotes')}${t('chk-spin', 'spin', $T[1588])}${t('chk-shadows', 'enableShadows', $T[1589])}${$T[1596]}${sel('sel-theme', 'theme', 'Tema', { auto: $T[1352], studio: $T[1590], dark: $T[1591], blueprint: $T[1592] }, 'tema')}${sel('sel-case-finish', 'caseFinish', $T[685], CASE_FINISHES, 'acabat')}
+      ${sel('sel-cable-color', 'cablePalette', $T[1593], CABLE_PALETTES)}${sel('sel-argb', 'argbMode', $T[687], ARGB_PRESETS, 'argb')}${sel('sel-quality', 'quality', $T[692], QUALITIES, 'qualitat')}${sel('sel-scale-ref', 'scaleRef', $T[709], SCALE_REFS, 'escala')}</div><p class="note" id="scale-ref-info" style="margin-top:8px">${refInfo()}${$T[1597]}${seg('ptxt', state.txt, { m: 'Normal', l: $T[1351] })}${$T[1598]}${seg('pair', state.air, { m3: 'm³/h', cfm: 'CFM' })}${$T[1599]}${state.help ? ' checked' : ''}${$T[1600]}`;
   }
   function refInfo() {
     const r = SCALE_REFS[state.scaleRef],
       c = P.c;
-    if (state.scaleRef === 'desk_27') return `${$T[1599]}${R((c.H / 485) * 100)}${$T[1600]}`;
-    if (state.scaleRef === 'desk_kb') return $T[1601];
-    if (!r.L) return $T[1602];
+    if (state.scaleRef === 'desk_27') return `${$T[1601]}${R((c.H / 485) * 100)}${$T[1602]}`;
+    if (state.scaleRef === 'desk_kb') return $T[1603];
+    if (!r.L) return $T[1604];
     const v = (r.L * r.W * r.H) / 1e6,
       d = P.m.volume - v,
       s = n => `${n >= 0 ? '+' : '−'}${Math.abs(R(n))}`;
-    return `${$T[1603]}${P.m.volume.toFixed(1).replace('.', ',')} L, ${s((d / v) * 100)}${$T[1604]}${s(c.L - r.L)}${$T[1605]}${s(c.W - r.W)}${$T[1606]}${s(c.H - r.H)} mm.`;
+    return `${$T[1605]}${P.m.volume.toFixed(1).replace('.', ',')} L, ${s((d / v) * 100)}${$T[1606]}${s(c.L - r.L)}${$T[1607]}${s(c.W - r.W)}${$T[1608]}${s(c.H - r.H)} mm.`;
   }
 
   const caseRow = ({ c, p: q }) =>
-    `<button type="button" class="chkrow" data-act="case" data-v="${c.id}"${c.id === P.c.id ? ' aria-current="true"' : ''}><b>${esc(c.name)}${c.id === P.c.id ? $T[1607] : ''}</b><span class="tag num ${q.crit ? 'crit' : q.warn ? 'warn' : 'ok'}">${q.crit ? `${q.crit} ${q.crit === 1 ? 'error' : $T[457]}` : q.warn ? `${q.warn} ${q.warn === 1 ? $T[459] : 'avisos'}` : $T[1365]}</span><small>${dec(q.m.volume.toFixed(1))}${$T[1608]}${esc(q.pos.n)}${q.crit || q.warn ? ` · ${esc(q.checks[0].title.toLowerCase())}` : ''}</small></button>`;
+    `<button type="button" class="chkrow" data-act="case" data-v="${c.id}"${c.id === P.c.id ? ' aria-current="true"' : ''}><b>${esc(c.name)}${c.id === P.c.id ? $T[1609] : ''}</b><span class="tag num ${q.crit ? 'crit' : q.warn ? 'warn' : 'ok'}">${q.crit ? `${q.crit} ${q.crit === 1 ? 'error' : $T[457]}` : q.warn ? `${q.warn} ${q.warn === 1 ? $T[459] : 'avisos'}` : $T[1367]}</span><small>${dec(q.m.volume.toFixed(1))}${$T[1610]}${esc(q.pos.n)}${q.crit || q.warn ? ` · ${esc(q.checks[0].title.toLowerCase())}` : ''}</small></button>`;
   // Resultats cars de calcular: es guarden mentre no canviï el muntatge
   let memo = { k: '' };
   const cached = (n, f) => {
@@ -18289,44 +18294,44 @@ function initWeb() {
     const reach = CABLE_REACH[p.ps.fmt],
       cab = [
         [$T[374], 'atx'],
-        [$T[1609], 'eps'],
+        [$T[1611], 'eps'],
         ...(p.len.gpu ? [[$T[61], 'gpu']] : [])
       ],
       names = { top: $T[229], front: $T[883], side: 'Lateral' };
     $('tab-audit').innerHTML = `
-    <div class="hero ${lvl}"><h2>${p.crit ? `${$T[458]}${p.crit} ${p.crit === 1 ? 'error' : $T[457]}` : p.warn ? `${$T[460]}${p.warn} ${p.warn === 1 ? $T[459] : 'avisos'}` : info.some(c => c.id === 'est') ? $T[461] : $T[462]}</h2><p>${p.crit ? $T[1610] : `${$T[1611]}${p.score} de 100. ${p.checks.length}${$T[1612]}`}${I('verdicte')}</p>
-      <div class="row">${p.crit || p.warn ? $T[1613] : ''}${$T[1617]}${p.crit || p.warn ? I('resol') : ''}</div></div>
-    ${bad.length ? `${$T[1614]}${bad.map(row).join('')}</div>` : ''}
-    ${info.length ? `${$T[1615]}${info.map(row).join('')}</div>` : ''}${$T[1618]}${I('marges')}</h2>${mg
+    <div class="hero ${lvl}"><h2>${p.crit ? `${$T[458]}${p.crit} ${p.crit === 1 ? 'error' : $T[457]}` : p.warn ? `${$T[460]}${p.warn} ${p.warn === 1 ? $T[459] : 'avisos'}` : info.some(c => c.id === 'est') ? $T[461] : $T[462]}</h2><p>${p.crit ? $T[1612] : `${$T[1613]}${p.score} de 100. ${p.checks.length}${$T[1614]}`}${I('verdicte')}</p>
+      <div class="row">${p.crit || p.warn ? $T[1615] : ''}${$T[1619]}${p.crit || p.warn ? I('resol') : ''}</div></div>
+    ${bad.length ? `${$T[1616]}${bad.map(row).join('')}</div>` : ''}
+    ${info.length ? `${$T[1617]}${info.map(row).join('')}</div>` : ''}${$T[1620]}${I('marges')}</h2>${mg
       .map(([r, l, v, w, c, max]) => {
         const k = v < c ? 'crit' : v < w ? 'warn' : '';
         return `<button type="button" class="mg" data-act="focus" data-v="${r}"><span>${l}</span><span class="num">${v < 0 ? '−' : ''}${Math.abs(v)} mm</span><span class="track"><i class="${k}" style="width:${k === 'crit' ? 100 : clamp((v / max) * 100, 4, 100)}%"></i></span></button>`;
       })
-      .join('')}${$T[1619]}${p.ps.fmt}${I('abast')}</h2>${cab.map(([l, k]) => `<div class="mg"><span>${l}</span><span class="num">${p.len[k]} de ${reach[k]} mm</span><span class="track"><i class="${p.len[k] > reach[k] ? 'warn' : 'ac'}" style="width:${clamp((p.len[k] / reach[k]) * 100, 4, 100)}%"></i></span></div>`).join('')}${$T[1620]}${I('radTest')}</h2><div class="scr" style="margin-bottom:10px">${[240, 280, 360].map(n => `<button type="button" class="btn" data-act="rad" data-v="${n}" aria-pressed="${n === testRad}">${n} mm</button>`).join('')}</div><div class="rad">${testRadiator(
+      .join('')}${$T[1621]}${p.ps.fmt}${I('abast')}</h2>${cab.map(([l, k]) => `<div class="mg"><span>${l}</span><span class="num">${p.len[k]} de ${reach[k]} mm</span><span class="track"><i class="${p.len[k] > reach[k] ? 'warn' : 'ac'}" style="width:${clamp((p.len[k] / reach[k]) * 100, 4, 100)}%"></i></span></div>`).join('')}${$T[1622]}${I('radTest')}</h2><div class="scr" style="margin-bottom:10px">${[240, 280, 360].map(n => `<button type="button" class="btn" data-act="rad" data-v="${n}" aria-pressed="${n === testRad}">${n} mm</button>`).join('')}</div><div class="rad">${testRadiator(
       p,
       testRad
     )
       .map(t => `<div><span>${names[t.pos]}</span><span class="tag ${t.level}">${esc(t.text)}</span></div>`)
-      .join('')}${$T[1621]}${I('altres')}</h2>${rankCases(state).map(caseRow).join('')}${$T[1622]}${
+      .join('')}${$T[1623]}${I('altres')}</h2>${rankCases(state).map(caseRow).join('')}${$T[1624]}${
       cached('small', () => smallCases(state, 8))
         .map(caseRow)
-        .join('') || $T[1616]
-    }${$T[1623]}${good.length}${$T[1624]}${good.map(row).join('')}</details>`;
+        .join('') || $T[1618]
+    }${$T[1625]}${good.length}${$T[1626]}${good.map(row).join('')}</details>`;
   }
 
   const heatRows = t => {
     const b = t.bal,
       tot = b.cpu + b.gpu + b.rest;
     return [
-      [$T[1625], `${R(tot)} W`],
+      [$T[1627], `${R(tot)} W`],
       [$T[59], `${R(b.cpu)} W`, b.cpu / tot],
       [$T[61], `${R(b.gpu)} W`, b.gpu / tot],
-      [$T[1626], `${R(b.rest)} W`, b.rest / tot],
-      [$T[1627], `${R(b.air + b.rad + b.wall)} W`],
-      [$T[1628], `${R(b.air)} W`, b.air / tot],
-      ...(b.rad > 1 ? [[$T[1629], `${R(b.rad)} W`, b.rad / tot]] : []),
-      [$T[1630], `${R(b.wall)} W`, b.wall / tot],
-      [$T[1631], `${R(b.psu)} W`, b.psu / tot]
+      [$T[1628], `${R(b.rest)} W`, b.rest / tot],
+      [$T[1629], `${R(b.air + b.rad + b.wall)} W`],
+      [$T[1630], `${R(b.air)} W`, b.air / tot],
+      ...(b.rad > 1 ? [[$T[1631], `${R(b.rad)} W`, b.rad / tot]] : []),
+      [$T[1632], `${R(b.wall)} W`, b.wall / tot],
+      [$T[1633], `${R(b.psu)} W`, b.psu / tot]
     ];
   };
   // Evolució des de l'arrencada fins que tot s'estabilitza
@@ -18348,18 +18353,18 @@ function initWeb() {
       };
     const ln = (i, c) =>
       `<path d="M${s.map(q => `${x(q[0]).toFixed(1)} ${y(q[i]).toFixed(1)}`).join('L')}" fill="none" stroke="${c}" stroke-width="2.4" stroke-linejoin="round"/>`;
-    return `<figure class="hc"><svg viewBox="0 0 ${W} ${H}${$T[1632]}${R(end)} minuts">${[20, 40, 60, 80].map(v => `<path d="M${L} ${y(v)}H${W - 6}" stroke="var(--line)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('')}${[0, 10, 20, 30].map(v => `<text x="${x(v)}" y="${H - 6}" text-anchor="${v === 30 ? 'end' : 'middle'}">${v}${v === 30 ? ' min' : ''}</text>`).join('')}${ln(1, 'var(--h1)')}${ln(2, 'var(--h2)')}${ln(3, 'var(--h3)')}${$T[1633]}${at(2)}${$T[1634]}${at(3)}.</p></figure>`;
+    return `<figure class="hc"><svg viewBox="0 0 ${W} ${H}${$T[1634]}${R(end)} minuts">${[20, 40, 60, 80].map(v => `<path d="M${L} ${y(v)}H${W - 6}" stroke="var(--line)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('')}${[0, 10, 20, 30].map(v => `<text x="${x(v)}" y="${H - 6}" text-anchor="${v === 30 ? 'end' : 'middle'}">${v}${v === 30 ? ' min' : ''}</text>`).join('')}${ln(1, 'var(--h1)')}${ln(2, 'var(--h2)')}${ln(3, 'var(--h3)')}${$T[1635]}${at(2)}${$T[1636]}${at(3)}.</p></figure>`;
   }
 
   /* ---- pressupost ---- */
   const KIND = {
     shop: q => `${q.where}${q.note ? `, ${q.note}` : ''}`,
     chip: q => `${q.where}: ${q.note}`,
-    est: q => `${$T[1636]}${q.note ? `: ${q.note}` : $T[1635]}`,
+    est: q => `${$T[1638]}${q.note ? `: ${q.note}` : $T[1637]}`,
     pvp: () => 'PVP oficial',
-    own: () => $T[1637],
-    tar: () => (OWN.name ? `${$T[1638]}${OWN.name}` : $T[1639]),
-    none: () => $T[1640]
+    own: () => $T[1639],
+    tar: () => (OWN.name ? `${$T[1640]}${OWN.name}` : $T[1641]),
+    none: () => $T[1642]
   };
   function budget(c, p) {
     const row = (r, x, q, stock) => {
@@ -18373,7 +18378,7 @@ function initWeb() {
         unit: stock ? 0 : z.eur,
         kind: z.kind,
         stock,
-        src: stock ? $T[1641] : KIND[z.kind](z),
+        src: stock ? $T[1643] : KIND[z.kind](z),
         pvp: z.pvpText && z.kind !== 'pvp' ? z.pvpText : '',
         over: z.pvp && z.kind !== 'pvp' && z.eur > z.pvp * 1.5 ? z.eur / z.pvp : 0,
         id: `${r}:${x.id}`,
@@ -18395,25 +18400,25 @@ function initWeb() {
     if (p.pos.acc)
       rows.push({
         r: 'psu',
-        role: $T[1642],
+        role: $T[1644],
         name: p.pos.acc,
         have: !!state.bought['acc:psu'],
         q: 1,
         unit: +state.prices['acc:psu'] || 25,
         kind: 'est',
-        src: $T[1636],
+        src: $T[1638],
         id: 'acc:psu',
         pvp: ''
       });
     state.extras.forEach((e, i) =>
       rows.push({
         r: 'extra',
-        role: $T[1643],
-        name: e.n || $T[1644],
+        role: $T[1645],
+        name: e.n || $T[1646],
         q: 1,
         unit: e.v,
         kind: 'own',
-        src: $T[1645],
+        src: $T[1647],
         id: `extra:${i}`,
         pvp: '',
         have: !!state.bought[`extra:${i}`]
@@ -18432,9 +18437,9 @@ function initWeb() {
       left,
       extras: state.extras.length,
       missing,
-      text: `${sure} de ${pay.length}${$T[1649]}${chipN ? `, ${chipN}${$T[1646]}` : ''}${estN ? ` i ${estN} ${estN === 1 ? $T[1647] : $T[1648]}` : ''}.`.replace(
+      text: `${sure} de ${pay.length}${$T[1651]}${chipN ? `, ${chipN}${$T[1648]}` : ''}${estN ? ` i ${estN} ${estN === 1 ? $T[1649] : $T[1650]}` : ''}.`.replace(
         /^1 de 1 preus són/,
-        $T[1650]
+        $T[1652]
       )
     };
   }
@@ -18452,31 +18457,31 @@ function initWeb() {
         }, [])
         .sort((a, b) => b.v - a.v),
       col = r => ROLE_COLOR[r] || 'var(--mute)',
-      nm = r => ROLES[r] || $T[1643];
+      nm = r => ROLES[r] || $T[1645];
     const sv = cached('sav', savings),
       cutAll = sv.reduce((a, x) => a + x.cut, 0),
       parts = B.rows.filter(r => r.r !== 'extra');
-    const html = `${$T[1673]}${I('total')}</p><h2 class="num" id="bom-tot">${euro(B.total)}</h2>${B.left < B.total ? `${$T[1651]}${euro(B.left)}</b></p>` : ''}<p id="bom-miss">${B.missing ? `${B.missing === 1 ? $T[1652] : `${$T[1653]}${B.missing}${$T[466]}`}. ` : ''}${B.text}</p>
-      ${max ? `<div class="mg"><span>${B.total > max ? `${$T[1654]}${euro(B.total - max, 0)}` : `${$T[1655]}${euro(max - B.total, 0)}`}</span><span class="num">${R((B.total / max) * 100)} %</span><span class="track"><i class="${B.total > max ? 'crit' : ''}" style="width:${clamp((B.total / max) * 100, 2, 100)}%"></i></span></div>` : ''}${$T[1674]}${I('objectiu')}${$T[1675]}${max || ''}${$T[1676]}${I('origen')}</span><select id="sel-pmode">${opts({ shop: $T[1656], pvp: $T[1657] }, state.priceMode)}</select></label></div>
-    ${state.priceMode === 'pvp' ? `${$T[1658]}${I('pvp')}</p>` : ''}${$T[1677]}${share.map(x => `<i style="width:${(x.v / tot) * 100}%;background:${col(x.r)}"></i>`).join('')}</div><div class="lgd">${share
+    const html = `${$T[1675]}${I('total')}</p><h2 class="num" id="bom-tot">${euro(B.total)}</h2>${B.left < B.total ? `${$T[1653]}${euro(B.left)}</b></p>` : ''}<p id="bom-miss">${B.missing ? `${B.missing === 1 ? $T[1654] : `${$T[1655]}${B.missing}${$T[466]}`}. ` : ''}${B.text}</p>
+      ${max ? `<div class="mg"><span>${B.total > max ? `${$T[1656]}${euro(B.total - max, 0)}` : `${$T[1657]}${euro(max - B.total, 0)}`}</span><span class="num">${R((B.total / max) * 100)} %</span><span class="track"><i class="${B.total > max ? 'crit' : ''}" style="width:${clamp((B.total / max) * 100, 2, 100)}%"></i></span></div>` : ''}${$T[1676]}${I('objectiu')}${$T[1677]}${max || ''}${$T[1678]}${I('origen')}</span><select id="sel-pmode">${opts({ shop: $T[1658], pvp: $T[1659] }, state.priceMode)}</select></label></div>
+    ${state.priceMode === 'pvp' ? `${$T[1660]}${I('pvp')}</p>` : ''}${$T[1679]}${share.map(x => `<i style="width:${(x.v / tot) * 100}%;background:${col(x.r)}"></i>`).join('')}</div><div class="lgd">${share
       .slice(0, 5)
       .map(x => `<span style="--c:${col(x.r)}">${nm(x.r)} <b class="num">${R((x.v / tot) * 100)} %</b></span>`)
       .join('')}</div></div>
-    ${sv.length ? `${$T[1662]}${I('estalvi')}</h2>${sv.map(x => `<div class="dr"><div><b>${esc(x.x.name)}</b><small>${ROLES[x.r]} · ${x.q.kind === 'shop' ? esc(x.q.where) : $T[1659]}, ${euro(x.q.eur, 0)}</small></div><div class="db"><button type="button" class="btn" data-act="set" data-r="${x.r}" data-v="${x.x.id}${$T[1660]}${esc(x.x.name)}${$T[1661]}${R(x.cut)} euros">−${euro(x.cut, 0)}</button></div></div>`).join('')}${$T[1663]}${euro(cutAll, 0)}${$T[1664]}` : ''}${$T[1678]}${I('comprat')}</h2>${parts
+    ${sv.length ? `${$T[1664]}${I('estalvi')}</h2>${sv.map(x => `<div class="dr"><div><b>${esc(x.x.name)}</b><small>${ROLES[x.r]} · ${x.q.kind === 'shop' ? esc(x.q.where) : $T[1661]}, ${euro(x.q.eur, 0)}</small></div><div class="db"><button type="button" class="btn" data-act="set" data-r="${x.r}" data-v="${x.x.id}${$T[1662]}${esc(x.x.name)}${$T[1663]}${R(x.cut)} euros">−${euro(x.cut, 0)}</button></div></div>`).join('')}${$T[1665]}${euro(cutAll, 0)}${$T[1666]}` : ''}${$T[1680]}${I('comprat')}</h2>${parts
       .map(
         (i, k) =>
-          `<div class="bom${i.have ? ' done' : ''}">${i.stock ? '<span></span>' : `<input type="checkbox" id="b-${k}" data-buy="${esc(i.id)}${$T[1665]}${esc(i.name)}"${i.have ? ' checked' : ''}>`}<div><small>${i.role}${i.q > 1 ? ` · ${i.q}${$T[519]}` : ''}</small><b>${esc(i.name)}</b><small>${esc(i.src)}</small>${i.pvp ? `<small>PVP oficial: ${esc(i.pvp)}</small>` : ''}${i.over ? `${$T[1666]}${dec(i.over.toFixed(1))}${$T[1667]}` : ''}</div>${
+          `<div class="bom${i.have ? ' done' : ''}">${i.stock ? '<span></span>' : `<input type="checkbox" id="b-${k}" data-buy="${esc(i.id)}${$T[1667]}${esc(i.name)}"${i.have ? ' checked' : ''}>`}<div><small>${i.role}${i.q > 1 ? ` · ${i.q}${$T[519]}` : ''}</small><b>${esc(i.name)}</b><small>${esc(i.src)}</small>${i.pvp ? `<small>PVP oficial: ${esc(i.pvp)}</small>` : ''}${i.over ? `${$T[1668]}${dec(i.over.toFixed(1))}${$T[1669]}` : ''}</div>${
             i.stock
-              ? $T[1668]
-              : `<span class="eu"><input type="number" id="p-${k}" data-price="${esc(i.id)}" min="0" step="any" inputmode="decimal" placeholder="${i.unit ? '' : '–'}${$T[1669]}${esc(i.name)}" value="${i.unit || ''}"></span><div class="lk">${shopLinks(
+              ? $T[1670]
+              : `<span class="eu"><input type="number" id="p-${k}" data-price="${esc(i.id)}" min="0" step="any" inputmode="decimal" placeholder="${i.unit ? '' : '–'}${$T[1671]}${esc(i.name)}" value="${i.unit || ''}"></span><div class="lk">${shopLinks(
                   i.name
                 )
                   .map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${n}</a>`)
                   .join('')}</div>`
           }</div>`
       )
-      .join('')}${$T[1679]}${PRICE_DATE}${$T[1680]}${I('extres')}</h2>${state.extras.map((e, i) => `<div class="ex"><input type="text" id="x-n${i}" data-ex="n" data-k="${i}${$T[1670]}${esc(e.n)}"><span class="eu"><input type="number" id="x-v${i}" data-ex="v" data-k="${i}${$T[1671]}${e.v || ''}"></span><button type="button" class="ic" data-act="exdel" data-v="${i}${$T[1672]}${X_IC}</button></div>`).join('')}<div class="row"${state.extras.length ? '' : ' style="margin-top:0"'}><button type="button" class="btn" data-act="exadd"${state.extras.length >= 20 ? ' disabled' : ''}${$T[1681]}${extraChips()}</div>
-    ${ownBlock()}${$T[1682]}${PRICE_SRC.map(([a, u]) => `<a href="${u}" target="_blank" rel="noopener">${a}</a>`).join(', ')}.</p>`;
+      .join('')}${$T[1681]}${PRICE_DATE}${$T[1682]}${I('extres')}</h2>${state.extras.map((e, i) => `<div class="ex"><input type="text" id="x-n${i}" data-ex="n" data-k="${i}${$T[1672]}${esc(e.n)}"><span class="eu"><input type="number" id="x-v${i}" data-ex="v" data-k="${i}${$T[1673]}${e.v || ''}"></span><button type="button" class="ic" data-act="exdel" data-v="${i}${$T[1674]}${X_IC}</button></div>`).join('')}<div class="row"${state.extras.length ? '' : ' style="margin-top:0"'}><button type="button" class="btn" data-act="exadd"${state.extras.length >= 20 ? ' disabled' : ''}${$T[1683]}${extraChips()}</div>
+    ${ownBlock()}${$T[1684]}${PRICE_SRC.map(([a, u]) => `<a href="${u}" target="_blank" rel="noopener">${a}</a>`).join(', ')}.</p>`;
     if (soft) patch($('tab-budget'), html);
     else $('tab-budget').innerHTML = html;
   }
@@ -18519,15 +18524,15 @@ function initWeb() {
       perf = perfOf(p),
       eff = PSU_EFF[p.ps.eff || ''];
     const tips = [];
-    if (p.g.none) tips.push($T[1683]);
-    else if (g - cg >= 12) tips.push(`La ${p.g.short}${$T[1684]}`);
-    else if (cw - g >= 40) tips.push($T[1685]);
-    else tips.push($T[1686]);
-    if (p.storage.gen === 5) tips.push($T[1687]);
+    if (p.g.none) tips.push($T[1685]);
+    else if (g - cg >= 12) tips.push(`La ${p.g.short}${$T[1686]}`);
+    else if (cw - g >= 40) tips.push($T[1687]);
+    else tips.push($T[1688]);
+    if (p.storage.gen === 5) tips.push($T[1689]);
     const pk = power(p, 'peak');
-    if (pk.load < 45 && p.ps.watt >= 1000) tips.push(`${$T[1688]}${pk.load}${$T[1689]}`);
-    if (p.g.kg > 1.5 && !state.showAntiSag) tips.push(`${$T[1690]}${String(p.g.kg).replace('.', ',')}${$T[1691]}`);
-    if (t.cpu >= t.limC - 1) tips.push($T[1692]);
+    if (pk.load < 45 && p.ps.watt >= 1000) tips.push(`${$T[1690]}${pk.load}${$T[1691]}`);
+    if (p.g.kg > 1.5 && !state.showAntiSag) tips.push(`${$T[1692]}${String(p.g.kg).replace('.', ',')}${$T[1693]}`);
+    if (t.cpu >= t.limC - 1) tips.push($T[1694]);
     const wall = R(pw.total / eff),
       kwh = (wall * state.energyHours * 30) / 1000,
       eur = kwh * state.energyRate,
@@ -18538,24 +18543,24 @@ function initWeb() {
       `<div class="mg"><span>${l}</span><span class="num">${txt}</span><span class="track"><i class="${k}" style="width:${clamp((v / max) * 100, 2, 100)}%"></i></span></div>`;
     const tb = (l, v, w, c) => bar(l, v - 15, 90, `${v} °C`, v >= c ? 'crit' : v >= w ? 'warn' : 'ac');
     $('tab-report').innerHTML = `
-    ${needBlock()}${$T[1701]}${I('us')}</h2><div class="scr" style="margin-bottom:14px">${Object.entries(WORKLOADS)
+    ${needBlock()}${$T[1703]}${I('us')}</h2><div class="scr" style="margin-bottom:14px">${Object.entries(WORKLOADS)
       .map(([k, w]) => `<button type="button" class="btn" data-act="load" data-v="${k}" aria-pressed="${k === state.workload}">${w.label}</button>`)
       .join('')}</div>
-      <div class="big3"><div><b class="num">${pw.total} W</b><small>${pw.load}${$T[1702]}${I('consum')}</small></div><div><b class="num">${t.noise}${$T[1703]}${I('soroll')}</small></div><div><b class="num">${P.m.volume.toFixed(1).replace('.', ',')}${$T[1704]}${I('temps')}</h2>${tb($T[59], t.cpu, 85, t.limC)}${P.g.none ? '' : tb($T[61], t.gpu, 80, t.limG)}${tb('SSD', t.storage, 70, 82)}${tb($T[1693], t.TL, 42, 52)}${tb($T[1694], t.TU, 42, 52)}
-      ${t.fc < 0.985 || t.fg < 0.985 ? `<p class="err">${[t.fc < 0.985 ? `${$T[1695]}${R((1 - t.fc) * 100)}${$T[1696]}` : '', t.fg < 0.985 ? `${$T[1697]}${R((1 - t.fg) * 100)} %` : ''].filter(Boolean).join('; ')}${$T[1698]}` : ''}
-      ${heatChart(t)}${slide('rng-amb', 'ambient', $T[617], 14, 38, 1, FMT.ambient, false, 'ambient')}${$T[1705]}${I('calor')}</h2>${heatRows(t)
+      <div class="big3"><div><b class="num">${pw.total} W</b><small>${pw.load}${$T[1704]}${I('consum')}</small></div><div><b class="num">${t.noise}${$T[1705]}${I('soroll')}</small></div><div><b class="num">${P.m.volume.toFixed(1).replace('.', ',')}${$T[1706]}${I('temps')}</h2>${tb($T[59], t.cpu, 85, t.limC)}${P.g.none ? '' : tb($T[61], t.gpu, 80, t.limG)}${tb('SSD', t.storage, 70, 82)}${tb($T[1695], t.TL, 42, 52)}${tb($T[1696], t.TU, 42, 52)}
+      ${t.fc < 0.985 || t.fg < 0.985 ? `<p class="err">${[t.fc < 0.985 ? `${$T[1697]}${R((1 - t.fc) * 100)}${$T[1698]}` : '', t.fg < 0.985 ? `${$T[1699]}${R((1 - t.fg) * 100)} %` : ''].filter(Boolean).join('; ')}${$T[1700]}` : ''}
+      ${heatChart(t)}${slide('rng-amb', 'ambient', $T[617], 14, 38, 1, FMT.ambient, false, 'ambient')}${$T[1707]}${I('calor')}</h2>${heatRows(t)
       .map(
         ([l, v, x]) =>
           `<div class="mg${x === undefined ? ' hd' : ''}"><span>${l}</span><span class="num">${v}</span>${x === undefined ? '' : `<span class="track"><i class="ac" style="width:${clamp(x * 100, 1, 100)}%"></i></span>`}</div>`
       )
-      .join('')}${$T[1706]}${I('cabal')}</h3>${t.byPos.map(x => `<div class="mg"><span>${POS_NAME[x.k]}${x.rad ? ', radiador' : ''}</span><span class="num">${x.flow === 'in' ? $T[892] : $T[893]} ${airText(x.q)}</span></div>`).join('')}
-      <p class="note" style="margin-top:8px">${pressureText(t)}${$T[1707]}${I('rendiment')}</h2>${perf.map(([l, v]) => bar(l, v, 100, `${v}/100`, 'ac')).join('')}<div id="rep-balance-box" class="note" style="margin-top:8px;display:grid;gap:5px">${tips.map(x => `<p>${esc(x)}</p>`).join('')}${$T[1708]}${I('ampliar')}</h2>${cached('up', upgrades)
+      .join('')}${$T[1708]}${I('cabal')}</h3>${t.byPos.map(x => `<div class="mg"><span>${POS_NAME[x.k]}${x.rad ? ', radiador' : ''}</span><span class="num">${x.flow === 'in' ? $T[892] : $T[893]} ${airText(x.q)}</span></div>`).join('')}
+      <p class="note" style="margin-top:8px">${pressureText(t)}${$T[1709]}${I('rendiment')}</h2>${perf.map(([l, v]) => bar(l, v, 100, `${v}/100`, 'ac')).join('')}<div id="rep-balance-box" class="note" style="margin-top:8px;display:grid;gap:5px">${tips.map(x => `<p>${esc(x)}</p>`).join('')}${$T[1710]}${I('ampliar')}</h2>${cached('up', upgrades)
       .map(u =>
         u.x
           ? `<button type="button" class="chkrow" data-act="set" data-r="${u.r}" data-v="${u.x.id}"><b>${esc(u.x.name)}</b><span class="tag num ok">${u.r === 'cooler' ? `${u.x.cap} W` : `+${R((u.to / u.from - 1) * 100)} %`}</span><small>${ROLES[u.r]} · ${esc(spec(u.r, u.x))}</small></button>`
-          : `<div class="chkrow"><b>${ROLES[u.r]}${$T[1699]}`
+          : `<div class="chkrow"><b>${ROLES[u.r]}${$T[1701]}`
       )
-      .join('')}${$T[1709]}${I('llum')}${I('sai')}</h2><div class="big3" id="rep-energy-grid" style="margin-bottom:12px"><div><b class="num">${n2(eur)} €</b><small>al mes</small></div><div><b class="num">${R(eur * 12)}${$T[1710]}${va}${$T[1711]}${slide('inp-energy-hours', 'energyHours', $T[1700], 1, 24, 1, FMT.energyHours)}<label class="f">Tarifa (€/kWh)<input type="number" id="inp-energy-rate" min="0.01" max="2" step="0.01" inputmode="decimal" value="${state.energyRate}"></label></div><p class="note" style="margin-top:8px">${kwh.toFixed(1).replace('.', ',')}${$T[1712]}${peakW}${$T[1713]}${CREDIT()}</p>`;
+      .join('')}${$T[1711]}${I('llum')}${I('sai')}</h2><div class="big3" id="rep-energy-grid" style="margin-bottom:12px"><div><b class="num">${n2(eur)} €</b><small>al mes</small></div><div><b class="num">${R(eur * 12)}${$T[1712]}${va}${$T[1713]}${slide('inp-energy-hours', 'energyHours', $T[1702], 1, 24, 1, FMT.energyHours)}<label class="f">Tarifa (€/kWh)<input type="number" id="inp-energy-rate" min="0.01" max="2" step="0.01" inputmode="decimal" value="${state.energyRate}"></label></div><p class="note" style="margin-top:8px">${kwh.toFixed(1).replace('.', ',')}${$T[1714]}${peakW}${$T[1715]}${CREDIT()}</p>`;
   }
 
   /* ---- plànol acotat, dibuixat amb les mateixes caixes que el 3D ---- */
@@ -18603,16 +18608,16 @@ function initWeb() {
         p.g.name,
         p.ps.name,
         `${p.m.volume.toFixed(1).replace('.', ',')} L`,
-        p.c.riser ? $T[1714] : `${$T[1715]}${p.m.gpuGlass}${$T[1716]}`
+        p.c.riser ? $T[1716] : `${$T[1717]}${p.m.gpuGlass}${$T[1718]}`
       ],
-      st = p.crit ? `${p.crit} ${p.crit === 1 ? 'error' : $T[457]}` : $T[1347];
+      st = p.crit ? `${p.crit} ${p.crit === 1 ? 'error' : $T[457]}` : $T[1349];
     const fw = tall ? W - foot.x - 12 : Math.max(c.W, 200),
       cut = t => {
         const n = Math.floor(fw / (fs * 0.56));
         return t.length > n ? t.slice(0, n - 1) + '…' : t;
       };
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H + 10}${$T[1718]}${esc(p.c.name)}" font-family="Barlow Semi Condensed, Barlow, Arial, sans-serif" font-size="${fs}" font-weight="500" fill="#fff"><style>.t{font-weight:700;font-size:${fs * 1.15}px}</style><defs><pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#fff" stroke-opacity=".09"/></pattern></defs><rect width="100%" height="100%" fill="#0f4a86"/><rect width="100%" height="100%" fill="url(#g)"/>
-  ${hd(A, c.L, c.H, $T[1717], `${c.L} mm`)}${vdim(A, c.H, `${c.H} mm`)}${side}${hd(B, c.W, c.H, 'Frontal', `${c.W} mm`)}${front}${hd(C, c.L, c.W, 'Planta', `${c.L} mm`)}${plan}
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H + 10}${$T[1720]}${esc(p.c.name)}" font-family="Barlow Semi Condensed, Barlow, Arial, sans-serif" font-size="${fs}" font-weight="500" fill="#fff"><style>.t{font-weight:700;font-size:${fs * 1.15}px}</style><defs><pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#fff" stroke-opacity=".09"/></pattern></defs><rect width="100%" height="100%" fill="#0f4a86"/><rect width="100%" height="100%" fill="url(#g)"/>
+  ${hd(A, c.L, c.H, $T[1719], `${c.L} mm`)}${vdim(A, c.H, `${c.H} mm`)}${side}${hd(B, c.W, c.H, 'Frontal', `${c.W} mm`)}${front}${hd(C, c.L, c.W, 'Planta', `${c.L} mm`)}${plan}
   <g>${info.map((t, i) => `<text x="${foot.x}" y="${foot.y + fs + i * fs * 1.5}"${i ? '' : ' class="t"'}>${esc(cut(t))}</text>`).join('')}<text x="${foot.x}" y="${foot.y + fs + info.length * fs * 1.5}" class="t" fill="${p.crit ? '#ffb0b0' : '#ffd84d'}">${st}</text></g></svg>`;
   }
   /* ---- controls sobre el 3D ---- */
@@ -18620,7 +18625,7 @@ function initWeb() {
   let measured = null;
   function renderQuick() {
     if (!$('viewseg').children.length)
-      $('viewseg').innerHTML = Object.entries({ iso: '3D', side: $T[1719], front: $T[883], top: $T[1720], right: $T[1721], back: $T[230] })
+      $('viewseg').innerHTML = Object.entries({ iso: '3D', side: $T[1721], front: $T[883], top: $T[1722], right: $T[1723], back: $T[230] })
         .map(([k, t], i) => `<button type="button" data-act="cam" data-v="${k}" title="Tecla ${i + 1}">${t}</button>`)
         .join('');
     const m = api ? api.mode : {},
@@ -18637,22 +18642,22 @@ function initWeb() {
       b('tog', 'thermalMode', 'Calor', state.thermalMode, 'T') +
       b('tog', 'xray', $T[761], state.xray, 'X') +
       b('turn', '', 'Gira sola', m.turn, 'R') +
-      b('pan', '', $T[1722], m.pan);
+      b('pan', '', $T[1724], m.pan);
     $('quick').scrollLeft = x;
     $('quick').hidden = guide >= 0;
-    $('big').title = document.body.classList.contains('big') ? $T[1723] : $T[1724];
+    $('big').title = document.body.classList.contains('big') ? $T[1725] : $T[1726];
     // Llegenda del que hi ha activat, i control de separació
     const L = [];
     if (state.thermalMode) {
       const t = temps();
-      L.push(`${$T[1725]}${t.cpu}${$T[1726]}${t.gpu}°, SSD ${t.storage}°</p>`);
+      L.push(`${$T[1727]}${t.cpu}${$T[1728]}${t.gpu}°, SSD ${t.storage}°</p>`);
     }
-    if (state.showFlow && state.explode < 4) L.push($T[1727]);
+    if (state.showFlow && state.explode < 4) L.push($T[1729]);
     if (m.measure)
       L.push(
         measured
-          ? `<p class="num"><b>${R(measured.d)}${$T[1728]}${R(measured.x)}${$T[1606]}${R(measured.y)}${$T[1605]}${R(measured.z)}</p>`
-          : $T[1729]
+          ? `<p class="num"><b>${R(measured.d)}${$T[1730]}${R(measured.x)}${$T[1608]}${R(measured.y)}${$T[1607]}${R(measured.z)}</p>`
+          : $T[1731]
       );
     $('legend').innerHTML = L.join('');
     $('legend').hidden = !L.length || guide >= 0;
@@ -18682,7 +18687,7 @@ function initWeb() {
     }
     renderQuick();
   };
-  const closeIc = a => `<button type="button" class="ic" data-act="${a}${$T[1730]}${X_IC}</button>`;
+  const closeIc = a => `<button type="button" class="ic" data-act="${a}${$T[1732]}${X_IC}</button>`;
   function renderCard() {
     const r = api && api.selected,
       el = $('card');
@@ -18693,51 +18698,51 @@ function initWeb() {
     const part = PART_ROLES.includes(r),
       o = part ? find(r, state[r]) : null,
       bad = P.checks.find(c => c.level !== 'ok' && c.roles.includes(r));
-    el.innerHTML = `${closeIc('unsel')}<h3>${esc(o ? o.name : ROLES[r])}</h3><p class="num">${r === 'psu' ? esc(`${P.pos.n} · ${fanText(P.pos, P.psuDir).toLowerCase()}`) : o ? esc(spec(r, o)) : `${$T[380]}${P.len.atx} mm · EPS ${P.len.eps} mm${P.len.gpu ? `${$T[379]}${P.len.gpu} mm` : ''}`}</p>${bad ? `<p><span class="tag ${bad.level}">${esc(bad.title)}: ${esc(bad.value)}</span></p>` : ''}<div class="row">${r === 'psu' ? $T[1731] : ''}${part ? `<button type="button" class="btn${r === 'psu' ? '' : ' pri'}" data-act="swap" data-v="${r}${$T[1732]}` : ''}${r === 'psu' ? '' : `<button type="button" class="btn" data-act="zoom" data-v="${r}${$T[1733]}`}<button type="button" class="btn" data-act="iso">${isolate ? $T[1734] : $T[1735]}</button></div>`;
+    el.innerHTML = `${closeIc('unsel')}<h3>${esc(o ? o.name : ROLES[r])}</h3><p class="num">${r === 'psu' ? esc(`${P.pos.n} · ${fanText(P.pos, P.psuDir).toLowerCase()}`) : o ? esc(spec(r, o)) : `${$T[380]}${P.len.atx} mm · EPS ${P.len.eps} mm${P.len.gpu ? `${$T[379]}${P.len.gpu} mm` : ''}`}</p>${bad ? `<p><span class="tag ${bad.level}">${esc(bad.title)}: ${esc(bad.value)}</span></p>` : ''}<div class="row">${r === 'psu' ? $T[1733] : ''}${part ? `<button type="button" class="btn${r === 'psu' ? '' : ' pri'}" data-act="swap" data-v="${r}${$T[1734]}` : ''}${r === 'psu' ? '' : `<button type="button" class="btn" data-act="zoom" data-v="${r}${$T[1735]}`}<button type="button" class="btn" data-act="iso">${isolate ? $T[1736] : $T[1737]}</button></div>`;
     el.hidden = false;
   }
 
   /* ---- guia de muntatge ---- */
   const GUIDE = [
-    { t: $T[1736], show: ['base'], d: p => `${$T[1741]}${p.mb.ff}.${p.dr.sata.used ? `${$T[1739]}${p.dr.sata.used === 1 ? $T[1737] : `${$T[1738]}${p.dr.sata.used} discos`}${$T[1740]}` : ''}` },
+    { t: $T[1738], show: ['base'], d: p => `${$T[1743]}${p.mb.ff}.${p.dr.sata.used ? `${$T[1741]}${p.dr.sata.used === 1 ? $T[1739] : `${$T[1740]}${p.dr.sata.used} discos`}${$T[1742]}` : ''}` },
     {
-      t: $T[1742],
+      t: $T[1744],
       show: ['psu'],
       d: p =>
-        `${$T[1746]}${p.pos.n}. Ventilador ${fanText(p.pos, p.psuDir).toLowerCase()}. ${p.pos.acc ? $T[1743] : ''}${p.iec ? $T[1744] : $T[1745]}`
+        `${$T[1748]}${p.pos.n}. Ventilador ${fanText(p.pos, p.psuDir).toLowerCase()}. ${p.pos.acc ? $T[1745] : ''}${p.iec ? $T[1746] : $T[1747]}`
     },
     {
-      t: $T[1747],
+      t: $T[1749],
       show: ['mobo', 'ram', 'storage'],
       d: p =>
-        `${$T[1752]}${p.r.sticks === 2 && p.mb.slots === 4 ? $T[1748] : $T[1749]}${p.dr.m2.used > 1 ? `${$T[1751]}${p.dr.m2.used} SSD M.2: ${p.drives.filter(d => d.slot).map(d => `${d.x.name}${$T[1750]}${d.slot}`).join(', ')}.` : ''}`
+        `${$T[1754]}${p.r.sticks === 2 && p.mb.slots === 4 ? $T[1750] : $T[1751]}${p.dr.m2.used > 1 ? `${$T[1753]}${p.dr.m2.used} SSD M.2: ${p.drives.filter(d => d.slot).map(d => `${d.x.name}${$T[1752]}${d.slot}`).join(', ')}.` : ''}`
     },
     {
       t: $T[60],
       show: ['cooler'],
       d: p =>
         p.co.type === 'aio'
-          ? `Radiador de ${p.co.size} mm ${{ top: $T[311], front: $T[312], side: 'al lateral' }[p.mount.pos]}${$T[1753]}`
-          : `${$T[1758]}${p.raise ? `${$T[1754]}${R(p.raise)}${$T[1755]}` : ''}${$T[1759]}${p.m.cooler} mm ${p.c.riser ? $T[1756] : $T[1757]}.`
+          ? `Radiador de ${p.co.size} mm ${{ top: $T[311], front: $T[312], side: 'al lateral' }[p.mount.pos]}${$T[1755]}`
+          : `${$T[1760]}${p.raise ? `${$T[1756]}${R(p.raise)}${$T[1757]}` : ''}${$T[1761]}${p.m.cooler} mm ${p.c.riser ? $T[1758] : $T[1759]}.`
     },
     {
       t: $T[65],
       show: ['fan'],
       d: p => {
         const i = p.fans.filter(f => f.flow === 'in').length;
-        return `${i}${$T[1760]}${p.fans.length - i}${$T[1761]}`;
+        return `${i}${$T[1762]}${p.fans.length - i}${$T[1763]}`;
       }
     },
     {
       t: $T[61],
       show: ['gpu', 'sag'],
-      d: p => p.g.none ? $T[1762] : p.c.riser ? `${$T[1763]}${p.m.gpuLen}${$T[1764]}` : `${$T[1766]}${p.m.gpuLen}${$T[1764]}${p.g.kg > 1.5 ? $T[1765] : ''}`
+      d: p => p.g.none ? $T[1764] : p.c.riser ? `${$T[1765]}${p.m.gpuLen}${$T[1766]}` : `${$T[1768]}${p.m.gpuLen}${$T[1766]}${p.g.kg > 1.5 ? $T[1767] : ''}`
     },
-    { t: 'Cables', show: ['cables'], d: p => `${p.g.none ? $T[1767] : `${$T[1768]}${p.g.plug}`}.${p.dr.sata.used ? `${$T[1769]}${p.dr.sata.used} de cada.` : ''}${p.g.none ? '' : $T[1770]}` },
+    { t: 'Cables', show: ['cables'], d: p => `${p.g.none ? $T[1769] : `${$T[1770]}${p.g.plug}`}.${p.dr.sata.used ? `${$T[1771]}${p.dr.sata.used} de cada.` : ''}${p.g.none ? '' : $T[1772]}` },
     {
-      t: $T[1771],
+      t: $T[1773],
       show: ['shroud', 'right', 'front', 'top', 'glass'],
-      d: () => $T[1772]
+      d: () => $T[1774]
     }
   ];
   let playing = 0;
@@ -18748,7 +18753,7 @@ function initWeb() {
     if (guide < 0) return;
     const s = GUIDE[guide],
       last = guide === GUIDE.length - 1;
-    el.innerHTML = `${closeIc('gend')}<h3>${guide + 1}. ${s.t}</h3><p>${esc(s.d(P))}${$T[1777]}${STEP_X[guide][0]}${$T[1778]}${STEP_X[guide][1]}</p><div id="prog">${GUIDE.map((g, i) => `<button type="button" data-act="guide" data-v="${i}" class="${i <= guide ? 'on' : ''}${$T[1773]}${i + 1}: ${g.t}"></button>`).join('')}</div><div class="row"><button type="button" class="btn" data-act="guide" data-v="${guide - 1}"${guide ? '' : ' disabled'}${$T[1779]}${last ? 'gend' : 'guide'}" data-v="${guide + 1}">${last ? $T[1774] : $T[1271]}</button><button type="button" class="btn" data-act="play" aria-pressed="${!!playing}">${playing ? $T[1775] : $T[1776]}</button></div>`;
+    el.innerHTML = `${closeIc('gend')}<h3>${guide + 1}. ${s.t}</h3><p>${esc(s.d(P))}${$T[1779]}${STEP_X[guide][0]}${$T[1780]}${STEP_X[guide][1]}</p><div id="prog">${GUIDE.map((g, i) => `<button type="button" data-act="guide" data-v="${i}" class="${i <= guide ? 'on' : ''}${$T[1775]}${i + 1}: ${g.t}"></button>`).join('')}</div><div class="row"><button type="button" class="btn" data-act="guide" data-v="${guide - 1}"${guide ? '' : ' disabled'}${$T[1781]}${last ? 'gend' : 'guide'}" data-v="${guide + 1}">${last ? $T[1776] : $T[1273]}</button><button type="button" class="btn" data-act="play" aria-pressed="${!!playing}">${playing ? $T[1777] : $T[1778]}</button></div>`;
     setPadding();
   }
 
@@ -18764,10 +18769,10 @@ function initWeb() {
     if (downloads) {
       try {
         await downloads.save({ filename, data });
-        toast(`${$T[1780]}${filename}`);
+        toast(`${$T[1782]}${filename}`);
         return true;
       } catch (e) {
-        toast(e && e.code === 'declined' ? $T[1781] : `${$T[1782]}${(e && e.code) || 'error'}).`);
+        toast(e && e.code === 'declined' ? $T[1783] : `${$T[1784]}${(e && e.code) || 'error'}).`);
         return false;
       }
     }
@@ -18780,10 +18785,10 @@ function initWeb() {
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(u), 4000);
-      toast(`${$T[1780]}${filename}`);
+      toast(`${$T[1782]}${filename}`);
       return true;
     } catch (_) {
-      toast($T[1783]);
+      toast($T[1785]);
       return false;
     }
   }
@@ -18795,13 +18800,13 @@ function initWeb() {
       ...PART_ROLES.map(r => `${ROLES[r]}: ${find(r, state[r]).name}`),
       ...P.drives.filter(d => d.i >= 0).map(d => `${DRIVE_KIND[d.kind]}: ${d.x.name} (${d.where})`),
       '',
-      `${$T[1784]}${P.crit} ${P.crit === 1 ? 'error' : $T[457]}, ${P.warn} ${P.warn === 1 ? $T[459] : 'avisos'}${$T[1785]}${P.score}/100`,
+      `${$T[1786]}${P.crit} ${P.crit === 1 ? 'error' : $T[457]}, ${P.warn} ${P.warn === 1 ? $T[459] : 'avisos'}${$T[1787]}${P.score}/100`,
       '',
-      ...P.checks.map(c => `[${{ crit: 'ERROR', warn: $T[1786], info: 'NOTA', ok: 'OK' }[c.level]}] ${c.title}: ${c.value}. ${c.detail}`),
+      ...P.checks.map(c => `[${{ crit: 'ERROR', warn: $T[1788], info: 'NOTA', ok: 'OK' }[c.level]}] ${c.title}: ${c.value}. ${c.detail}`),
       '',
-      `${$T[1789]}${P.pos.n}», ventilador ${fanText(P.pos, P.psuDir).toLowerCase()}${P.c.trays ? `${$T[1787]}${P.trays}` : ''}${P.pos.acc ? `${$T[1788]}${P.pos.acc}` : ''}`,
-      `${$T[1790]}${WORKLOADS[state.workload].label}): ${t.pw.total} W, ${t.pw.load}${$T[1702]}`,
-      `${$T[1791]}${t.cpu}${$T[923]}${t.gpu} °C`
+      `${$T[1791]}${P.pos.n}», ventilador ${fanText(P.pos, P.psuDir).toLowerCase()}${P.c.trays ? `${$T[1789]}${P.trays}` : ''}${P.pos.acc ? `${$T[1790]}${P.pos.acc}` : ''}`,
+      `${$T[1792]}${WORKLOADS[state.workload].label}): ${t.pw.total} W, ${t.pw.load}${$T[1704]}`,
+      `${$T[1793]}${t.cpu}${$T[923]}${t.gpu} °C`
     ].join('\n');
   }
 
@@ -18846,7 +18851,7 @@ function initWeb() {
     if (state[slot] === id) Object.assign(state, { [slot]: DEFAULTS[slot], ...(r === 'case' ? { psuPos: 'auto', psuFan: 'auto', ...newCase() } : null) });
     memo = { k: '' };
     keep(refresh);
-    toast(`${$T[1792]}${x.d.name}`, $T[767], () => {
+    toast(`${$T[1794]}${x.d.name}`, $T[767], () => {
       state.custom = was;
       setCustom(was);
       state.builds = blds;
@@ -18873,8 +18878,8 @@ function initWeb() {
       if (done) toast(ok);
       else
         openDlg(
-          $T[1793],
-          `${$T[1794]}${esc(t)}</textarea>`
+          $T[1795],
+          `${$T[1796]}${esc(t)}</textarea>`
         );
     }
   }
@@ -18906,7 +18911,7 @@ function initWeb() {
   function openDlg(t, html) {
     closePop();
     const d = $('dlg');
-    d.innerHTML = `<div class="dh"><h2>${t}${$T[1795]}${X_IC}</button></div><div class="dbd">${html}</div>`;
+    d.innerHTML = `<div class="dh"><h2>${t}${$T[1797]}${X_IC}</button></div><div class="dbd">${html}</div>`;
     if (!d.open) d.showModal();
   }
   function closeDlg() {
@@ -18973,7 +18978,7 @@ function initWeb() {
     search: () => {
       openDlg(
         $T[766],
-        `${$T[1796]}`
+        `${$T[1798]}`
       );
       $('gq').focus();
     },
@@ -19035,7 +19040,7 @@ function initWeb() {
       $('own').open = true;
       $('own').scrollIntoView({ block: 'start' });
     },
-    prefs: () => openDlg($T[1797], `<div id="pf">${prefsHtml()}</div>`),
+    prefs: () => openDlg($T[1799], `<div id="pf">${prefsHtml()}</div>`),
     lang: v => setLang(v),
     fit: () => api && api.fit(),
     zin: () => api && api.zoom(0.8),
@@ -19095,11 +19100,11 @@ function initWeb() {
       save();
       keep(renderDocs);
     },
-    copycode: () => copyText(shareCode(), $T[1798]),
+    copycode: () => copyText(shareCode(), $T[1800]),
     opencode: () => {
       try {
         const lost = openCode($('code-in').value);
-        toast(lost.length ? `${$T[1343]}${lost.map(r => ROLES[r].toLowerCase()).join(', ')}.` : $T[1799], $T[767], ACT.undo);
+        toast(lost.length ? `${$T[1345]}${lost.map(r => ROLES[r].toLowerCase()).join(', ')}.` : $T[1801], $T[767], ACT.undo);
       } catch (e) {
         $('code-err').textContent = e.message;
         $('code-err').hidden = false;
@@ -19123,7 +19128,7 @@ function initWeb() {
     tplcopy: () => copyText(templateCsv(tplRole).slice(1), 'Plantilla copiada.'),
     impchk: () => {
       imp = parseParts($('imp-txt').value);
-      $('imp-out').innerHTML = imp.length ? impHtml() : $T[1800];
+      $('imp-out').innerHTML = imp.length ? impHtml() : $T[1802];
     },
     impfile: () => $('imp-file').click(),
     impgo: () => {
@@ -19131,9 +19136,9 @@ function initWeb() {
       imp = null;
       toast(
         [
-          r.add ? `${r.add} ${r.add === 1 ? $T[1801] : $T[1802]}` : '',
-          r.upd ? `${r.upd} ${r.upd === 1 ? $T[1803] : $T[1804]}` : '',
-          r.full ? `${r.full}${$T[1805]}${MAX_CUSTOM})` : ''
+          r.add ? `${r.add} ${r.add === 1 ? $T[1803] : $T[1804]}` : '',
+          r.upd ? `${r.upd} ${r.upd === 1 ? $T[1805] : $T[1806]}` : '',
+          r.full ? `${r.full}${$T[1807]}${MAX_CUSTOM})` : ''
         ]
           .filter(Boolean)
           .join(', ') + '.'
@@ -19142,9 +19147,9 @@ function initWeb() {
     },
     minesave: async (v, d, el) => {
       const L = myPartsCsv();
-      if (L.length === 1) return saveFile($T[1806], '\ufeff' + L[0].map(r => r.map(csvCell).join(';')).join('\r\n'));
+      if (L.length === 1) return saveFile($T[1808], '\ufeff' + L[0].map(r => r.map(csvCell).join(';')).join('\r\n'));
       return saveFile(
-        $T[1807],
+        $T[1809],
         JSON.stringify(
           {
             peces: state.custom.map(x => ({
@@ -19174,7 +19179,7 @@ function initWeb() {
     },
     dup: r => {
       const x = find(r, state[r]);
-      adding = { role: r, v: { ...Object.fromEntries(FORM[r].map(([k, , t]) => [k, t.d])), ...TO_FORM[r](x), name: `${x.name}${$T[1808]}`.slice(0, 60) } };
+      adding = { role: r, v: { ...Object.fromEntries(FORM[r].map(([k, , t]) => [k, t.d])), ...TO_FORM[r](x), name: `${x.name}${$T[1810]}`.slice(0, 60) } };
       keep(renderParts);
       $('part-' + r).scrollIntoView({ block: 'start' });
       $('c-name').focus({ preventScroll: true });
@@ -19228,7 +19233,7 @@ function initWeb() {
         $('c-' + r.k) && $('c-' + r.k).focus();
         return;
       }
-      if (!eid && state.custom.length >= MAX_CUSTOM) return toast(`${$T[1809]}${MAX_CUSTOM}${$T[1810]}`);
+      if (!eid && state.custom.length >= MAX_CUSTOM) return toast(`${$T[1811]}${MAX_CUSTOM}${$T[1812]}`);
       const id = eid || 'u-' + Date.now().toString(36),
         slot = role === 'fan' && r.d.S === 140 ? 'fan14' : role;
       state.custom = eid ? state.custom.map(x => (x.id === eid ? { id, role, d: r.d } : x)) : [...state.custom, { id, role, d: r.d }];
@@ -19241,17 +19246,17 @@ function initWeb() {
       }
       change({ [slot]: id, ...(role === 'case' ? { psuPos: 'auto', psuFan: 'auto', ...newCase() } : null) });
       $('part-' + role).scrollIntoView({ block: 'start' });
-      toast(`${eid ? $T[1811] : $T[1812]}: ${r.d.name}`);
+      toast(`${eid ? $T[1813] : $T[1814]}: ${r.d.name}`);
     },
     delpart: r => delCustom(state.custom.find(x => x.id === state[r])),
     bsave: () => {
-      if (state.builds.length >= 12) return toast($T[1813]);
+      if (state.builds.length >= 12) return toast($T[1815]);
       const n = $('b-name'),
         name = (n.value.trim() || n.placeholder).slice(0, 40);
       state.builds = [...state.builds, { n: name, c: config() }];
       save();
       keep(renderParts);
-      toast(`${$T[1780]}${name}`);
+      toast(`${$T[1782]}${name}`);
     },
     bopen: v => {
       const b = state.builds[v];
@@ -19273,7 +19278,7 @@ function initWeb() {
       state.builds = was.filter((_, i) => i !== +v);
       save();
       keep(renderParts);
-      toast(`${$T[1814]}${b.n}`, $T[767], () => {
+      toast(`${$T[1816]}${b.n}`, $T[767], () => {
         state.builds = was;
         save();
         if (state.tab === 'parts') renderParts();
@@ -19315,15 +19320,15 @@ function initWeb() {
       diskOpts();
     },
     dkadd: v => {
-      if (state.disks.length >= MAX_DISKS) return toast(`${$T[1815]}${MAX_DISKS}${$T[1816]}`);
+      if (state.disks.length >= MAX_DISKS) return toast(`${$T[1817]}${MAX_DISKS}${$T[1818]}`);
       keep(() => change({ disks: [...state.disks, v] }));
       const d = P.drives.find(x => x.i === state.disks.length - 1);
-      toast(d && d.ok ? `${$T[1817]}${d.where}` : `${$T[1818]}${d ? d.where.toLowerCase() : ''}`, $T[767], ACT.undo);
+      toast(d && d.ok ? `${$T[1819]}${d.where}` : `${$T[1820]}${d ? d.where.toLowerCase() : ''}`, $T[767], ACT.undo);
     },
     dkdel: v => {
       const x = byId('storage', state.disks[+v]);
       keep(() => change({ disks: state.disks.filter((_, i) => i !== +v) }));
-      toast(`${$T[1819]}${x ? x.name : $T[557]}`, $T[767], ACT.undo);
+      toast(`${$T[1821]}${x ? x.name : $T[557]}`, $T[767], ACT.undo);
     },
     seefan: () => {
       if (!api) return;
@@ -19335,11 +19340,11 @@ function initWeb() {
       const was = temps(),
         b = bestVent(config(), state.workload, state.ambient);
       if (!b) return;
-      if (b.keep) return toast($T[1820]);
+      if (b.keep) return toast($T[1822]);
       keep(() => change({ fanSetup: 'custom', vent: b.v }));
       const t = temps(),
         n = v => (v > 0 ? `+${v}` : `${v}`.replace('-', '−'));
-      toast(`${$T[1821]}${n(t.cpu - was.cpu)}${$T[923]}${n(t.gpu - was.gpu)}${$T[1822]}${n(t.noise - was.noise)} dB`, $T[767], ACT.undo);
+      toast(`${$T[1823]}${n(t.cpu - was.cpu)}${$T[923]}${n(t.gpu - was.gpu)}${$T[1824]}${n(t.noise - was.noise)} dB`, $T[767], ACT.undo);
       if (api) {
         cardOff = true;
         api.select('fan');
@@ -19430,8 +19435,8 @@ function initWeb() {
     },
     fix: () => {
       const r = autoFix(config());
-      if (!r.changes.length && !r.disks.length && r.state.fanSetup === state.fanSetup && !r.moved) return toast($T[1823]);
-      const msg = [...r.changes.map(c => `${ROLES[c.role]}: ${c.to.name}`), ...r.disks.map(x => `${$T[1824]}${x.name}`), ...(r.moved ? [`${$T[1825]}${r.solved.pos.n}`] : [])].join(' · ') || $T[1826];
+      if (!r.changes.length && !r.disks.length && r.state.fanSetup === state.fanSetup && !r.moved) return toast($T[1825]);
+      const msg = [...r.changes.map(c => `${ROLES[c.role]}: ${c.to.name}`), ...r.disks.map(x => `${$T[1826]}${x.name}`), ...(r.moved ? [`${$T[1827]}${r.solved.pos.n}`] : [])].join(' · ') || $T[1828];
       change(r.state);
       $('body').scrollTop = 0;
       if (api) api.view('iso');
@@ -19452,7 +19457,7 @@ function initWeb() {
       save();
     },
     guide: v => {
-      if (!api) return toast($T[1827]);
+      if (!api) return toast($T[1829]);
       const n = +v,
         first = guide < 0;
       guide = n;
@@ -19479,7 +19484,7 @@ function initWeb() {
       renderQuick();
     },
     import: () => $('file').click(),
-    copy: () => copyText(makeText(), $T[1828]),
+    copy: () => copyText(makeText(), $T[1830]),
     reset: () => {
       const old = JSON.stringify(state);
       undo = [];
@@ -19497,7 +19502,7 @@ function initWeb() {
       applySkin();
       refresh();
       if (api) api.view('iso');
-      toast($T[1829], $T[767], () => {
+      toast($T[1831], $T[767], () => {
         state = sanitize(JSON.parse(old));
         applySkin();
         refresh();
@@ -19612,7 +19617,7 @@ function initWeb() {
           imp = parseParts(t);
           $('imp-out').innerHTML = impHtml();
         })
-        .catch(() => toast($T[1830]));
+        .catch(() => toast($T[1832]));
       return;
     }
     if (d.cfg) keep(() => change({ [d.cfg]: e.target.value }));
@@ -19648,9 +19653,9 @@ function initWeb() {
           applySkin();
           refresh();
           if (api) api.view('iso');
-          toast($T[1831]);
+          toast($T[1833]);
         })
-        .catch(() => toast($T[1832]));
+        .catch(() => toast($T[1834]));
     }
   }, { signal: SIG });
   document.addEventListener('input', e => {
@@ -19678,7 +19683,7 @@ function initWeb() {
     if (e.target.id === 'gq') {
       clearTimeout(searchAll.t);
       searchAll.t = setTimeout(() => {
-        if ($('gq')) $('gr').innerHTML = searchAll($('gq').value) || $T[1833];
+        if ($('gq')) $('gr').innerHTML = searchAll($('gq').value) || $T[1835];
       }, 110);
       return;
     }
@@ -19809,7 +19814,7 @@ function initWeb() {
       $('load').hidden = false;
       $('load').innerHTML = `<div>${why}</div>${planSVG(P, false)}`;
     };
-    if (!window.THREE) return fail($T[1834]);
+    if (!window.THREE) return fail($T[1836]);
     try {
       if (document.fonts) await Promise.race([Promise.all([document.fonts.load('600 40px "Barlow Semi Condensed"')]), new Promise(r => setTimeout(r, 1200))]);
     } catch (_) {}
@@ -19843,11 +19848,11 @@ function initWeb() {
           const b = $('stage').getBoundingClientRect();
           t.style.transform = `translate(${Math.min(x - b.left + 14, b.width - t.offsetWidth - 8)}px,${y - b.top + 16}px)`;
         },
-        onLost: () => toast($T[1835])
+        onLost: () => toast($T[1837])
       });
     } catch (e) {
       console.error(e);
-      return fail($T[1836]);
+      return fail($T[1838]);
     }
     $('scene').addEventListener(
       'pointerdown',
