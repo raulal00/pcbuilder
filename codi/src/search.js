@@ -29,6 +29,8 @@ const W_OF = { psu: x => x.watt, gpu: x => x.tgp, cpu: x => x.ppt, cooler: x => 
 const isLight = (r, x) => (r === 'case' || r === 'gpu' ? !!x.light : false) || /white|blanc|snow|\bice\b/.test(nameOf(x)) || (r === 'ram' && x.tint === 0xc9ccd1);
 // Torna { role, tests: [[text, (r, x) => cert | fals | undefined]], sort, words }. undefined vol dir que aquell tipus no té la dada
 function parseQ(q, role) {
+  const hit = byRef(q);
+  if (hit && (!role || role === hit[0])) return { role: hit[0], tests: [[`referència ${q.trim()}`, (r, x) => x === hit[1]]], sort: null, words: [], raw: q.trim() };
   let s = ` ${norm(q).replace(/[«»"“”'’;:()]/g, ' ').replace(/(\d),(\d)/g, '$1.$2').replace(/€/g, ' eur ').replace(/\s+/g, ' ')} `;
   const Q = { role: role || null, tests: [], sort: null, words: [], raw: q.trim() },
     add = (t, f) => Q.tests.push([t, f]),

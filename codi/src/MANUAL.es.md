@@ -1,6 +1,6 @@
 # PC Builder 3D · Guía de mantenimiento
 
-Versión 7.0 · 31/12/2026
+Versión 7.1 · 31/12/2026
 
 Esta guía explica cómo ampliar la base de datos y cómo tocar el programa sin romperlo.
 
@@ -61,6 +61,7 @@ El archivo se construye a partir de piezas más pequeñas, que están en el ZIP 
 | `update.js` | Actualizaciones por web, hojas enlazadas y `cataleg.json` | ui, own |
 | `cataleg.json` | Piezas y precios que se pueden cambiar sin tocar código | – |
 | `share.js` | Enlace, QR y aplicación instalable | ui, docs, own |
+| `links.js` | Conexiones (`linkChecks`, `linkRows`) y búsqueda por referencia o EAN (`byRef`) | core |
 | `search.js` | Buscador: entiende medidas, precios y palabras (`parseQ`), corrige erratas (`dist`) y ordena (`runQ`) | ui |
 | `nav.js` | Navegación: cuatro apartados (`NAV`), páginas con «volver», iconos (`GLYPH`), lista y ficha de cada pieza | ui |
 | `es.json` | Traducción al castellano, texto por texto | – |
@@ -163,6 +164,8 @@ Después de añadir líneas, **súmalas a `DB.n`**. Si no cuadra, la comprobaci�
 El identificador sale del nombre. Por eso, **si cambias el nombre de una pieza publicada, los montajes guardados que la usaban dejarán de encontrarla** y pasarán a la pieza por defecto.
 
 Para rehacer toda la base desde una versión nueva de BuildCores OpenDB: clona su repositorio y ejecuta `python3 eines/importa.py ruta/open-db`. Vuelve a escribir `src/db.js` con la versión y el recuento ya puestos. Después, pasa `node test.mjs`.
+
+**Conexiones y referencias.** Cada línea acaba con cuatro columnas: `conexiones|referencia|ASIN|EAN en base 36`. Las conexiones son letras con un valor, separadas por `;` (la lista está en `links.js`). Si la ficha no da un dato, queda vacío y no se comprueba. Las referencias que salen en más de una ficha se descartan. Para las piezas revisadas a mano, `src/revisades.json` dice a qué ficha de OpenDB corresponden.
 
 ### 5.2 Piezas revisadas a mano: `CATALOG`, en `core.js`
 Salen las primeras en las listas. Copia una línea parecida y cambia `id` y medidas. El `id` debe ser corto, único y no cambiar nunca.
@@ -317,6 +320,7 @@ El programa abre proyectos de todas las versiones anteriores: `sanitize()` relle
 
 ## 13. Historial
 
+- **7.1** · Comprueba los cables de la fuente, la memoria máxima, los conectores de ventilador y el USB-C del frontal. Ficha de conexiones con referencia y EAN, que también se pueden buscar y emparejan la lista de precios. Lista «Necesitarás aparte» y «Ya la tengo».
 - **7.0** · Navegación nueva: cuatro apartados (Monta, Revisa, Precio, Guarda) y una página para cada pieza, con «volver». Buscador que entiende medidas, precios y características, y corrige erratas. Base de 9.600 piezas, con generaciones anteriores de gráficas y procesadores, que se pueden elegir pero no se recomiendan. Aspecto nuevo.
 - **6.4** · Compartir con enlace y código QR, también en la ficha del cliente. Instalable en el móvil y el PC, y abre sin conexión. Notas de BIOS, Wi-Fi y velocidad de memoria. Aviso cuando un precio supera mucho el PVP. Primer ejemplo compacto y asequible. 20 piezas más con las medidas del fabricante.
 - **6.3** · Un solo programa completo para todos. Desaparece la edición reducida para comercios.
@@ -374,7 +378,7 @@ Al abrirse, y cada hora si queda abierto, el programa busca novedades. Usa la ú
 { "format": 1,
   "versio": "2027.1.15",
   "dataPreus": "15/1/2027",
-  "programa": { "versio": "7.0", "url": "" },
+  "programa": { "versio": "7.1", "url": "" },
   "peces": [ { "tipus": "mobo", "nom": "MSI PRO B850M-A WIFI", "ff": "mATX", "socket": "AM5",
                "ddr": 5, "slots": 4, "m2s": "54", "sata": 4, "preu": 139.9, "botiga": "PcComponentes",
                "font": "https://…" } ],

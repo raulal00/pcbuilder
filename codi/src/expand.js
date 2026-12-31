@@ -65,10 +65,18 @@ const BRANDS = ['Jonsbo','NCASE','Thermaltake','Seagate','Kioxia','Fractal Desig
   add('psu', { rm750:{ eff:'g' }, rm850:{ eff:'g' }, rm1000:{ eff:'g' }, px1300:{ eff:'p' }, hx1500:{ eff:'p' }, sf750:{ eff:'p' }, sf1000:{ eff:'p' }, sf1000l:{ eff:'g' } });
   for (const r in CATALOG) CATALOG[r].forEach(x => { x.b = BRANDS.find(b => x.name.startsWith(b)) || x.name.split(' ')[0]; x.est = x.est || []; x.top = true; if (r === 'mobo' || r === 'ram') x.ddr = 5; if (r === 'psu') x.hp = 1; if (r === 'cooler') x.mask = 3; });
 }
+// Connexions i referències d'una peça (el format és a links.js)
+const NOIO = {};
+function readLink(r, x, a) {
+  if (!a) { x.io = NOIO; return; }
+  const [io, mpn, asin, ean] = a, o = {};
+  io.split(';').forEach(t => { if (!t) return; const k = t[0], v = t.slice(1); o[k] = k === 'v' ? v.split(',').map(Number) : k === 'f' ? 1 : k === 'c' ? +(v || 1) : k === 'w' || k === 'x' || r === 'psu' && k === 'm' ? v : +v; });
+  x.io = o; x.mpn = mpn; x.asin = asin ? 'B0' + asin : ''; x.ean = ean ? String(parseInt(ean, 36)).padStart(13, '0') : '';
+}
 // Llegeix les línies de db.js
 {
   const seen = new Set(), uid = t => { let id = 'o-' + slugId(t), k = 2; while (seen.has(id)) id = `o-${slugId(t)}-${k++}`; seen.add(id); return id; };
-  const rows = (k, f) => { const { t, r } = DB[k], B = t[0]; CATALOG[k].push(...(r ? r.split('\n') : []).map(l => { const a = l.split('|'); const o = f(a, B && k !== 'cpu' ? B[a[0]] : null, i => +a[i], t); o.id = uid(o.name + (o.key || '')); delete o.key; const x = MK[k](o); x.ext = true; return x; })); };
+  const rows = (k, f) => { const { t, r } = DB[k], B = t[0]; CATALOG[k].push(...(r ? r.split('\n') : []).map(l => { const a = l.split('|'); const o = f(a, B && k !== 'cpu' ? B[a[0]] : null, i => +a[i], t); o.id = uid(o.name + (o.key || '')); delete o.key; const x = MK[k](o); x.ext = true; readLink(k, x, a.slice(-4)); return x; })); };
   rows('case', (a, b, n) => ({ b, name:`${b} ${a[1]}`, ff:a[2], L:n(3), W:n(4), H:n(5), maxGpu:n(6), maxCool:n(7), maxPsu:n(8), kind:n(9), front:a[10], light:n(11), btf:n(12), b35:a[13] ? n(13) : undefined, b25:a[14] ? n(14) : undefined }));
   rows('mobo', (a, b, n) => ({ b, name:`${b} ${a[1]}`, ff:a[2], socket:SOCKETS[a[3]], ddr:n(4), slots:n(5), btf:n(6), m2s:[...a[7]].map(Number), sata:a[8] ? n(8) : undefined, cut:a[11] === '1', light:n(10) }));
   rows('cpu', (a, b, n) => ({ b:a[0].split(' ')[0], name:a[0], socket:SOCKETS[a[1]], cores:n(2), ppt:n(3), rth:n(4), game:n(5), work:n(6) }));
@@ -100,6 +108,7 @@ let INDEX = null, BYNAME = null;
    i els que es descarreguen tenen el mateix format, i les peces passen pels mateixos constructors que la resta.
    applyCat torna a partir sempre de BASE, de manera que es pot cridar tantes vegades com calgui. */
 let WPRICE = {}, BASE = null, OUT = 0;
+const HAND = new Map(DB.x.split('\n').map(l => { const a = l.split('|'); return [a[0], a.slice(1)]; }));
 function catPart(p) {
   const { tipus, nom, marca, font, m2s, custom, ...d } = p;
   const x = MK[tipus]({ ...d, name:nom, b:marca || BRANDS.find(b => nom.startsWith(b)) || nom.split(' ')[0], custom:tipus === 'case', ...(m2s ? { m2s:[...String(m2s)].map(Number) } : null) });
@@ -116,7 +125,7 @@ function applyCat(cats) {
     // La peça importada equivalent s'aparta: mana la verificada
     const rest = BASE[r].filter(x => !(x.ext && (add.has(x.id) || N.has(wordKey(slugId(x.name)))))); OUT += BASE[r].length - rest.length;
     FULL[r] = [...rest.filter(x => !x.ext), ...add.values(), ...rest.filter(x => x.ext)];
-    FULL[r].forEach(x => { delete x._p; delete x._s; });
+    FULL[r].forEach(x => { delete x._p; delete x._s; if (!x.ext && !x.io) readLink(r, x, HAND.get(`${r}:${x.id}`)); });
   }
   INDEX = null;
   const key = k => { const [, r, n] = k.match(/^([a-z]+):(.+)$/) || []; if (!FULL[r]) return null; const x = byId(r, n) || renamed(r, slugId(n)); return x ? `${r}:${x.id}` : null; };

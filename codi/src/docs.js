@@ -354,6 +354,7 @@ async function makePdf(sec = state.doc.sec) {
     plan,
     parts: partRows(p),
     fans: fanRows(p, t),
+    apart: aPart(),
     psuText: `${p.pos.n}. Ventilador ${fanText(p.pos, p.psuDir).toLowerCase()}. ${p.pos.tip}${p.pos.acc ? ` Cal: ${p.pos.acc}.` : ''}`,
     heat: heatRows(t),
     margins: marginList(p).map(m => m.slice(1, 5)),
@@ -378,7 +379,7 @@ function makeXlsx() {
     [{ v: D.title || `Pressupost · ${p.c.name}`, s: XS.title }],
     [`Preus amb IVA vistos el ${PRICE_DATE}. Canvien cada dia.`],
     [],
-    H(['Tipus', 'Peça', 'Unitats', 'Preu per unitat', 'Subtotal', 'Origen del preu', 'PVP oficial', 'Ja el tinc']),
+    H(['Tipus', 'Peça', 'Unitats', 'Preu per unitat', 'Subtotal', 'Origen del preu', 'PVP oficial', 'Ja el tinc', 'Referència', 'EAN']),
     ...B.rows.map((r, i) => [
       r.role,
       r.name,
@@ -387,13 +388,15 @@ function makeXlsx() {
       { f: `C${n0 + i + 1}*D${n0 + i + 1}`, v: r.unit * r.q, s: XS.eur },
       r.src,
       r.pvp || '',
-      r.have ? 'Sí' : ''
+      r.have ? 'Sí' : '',
+      (!r.stock && r.x && r.x.mpn) || '',
+      (!r.stock && r.x && r.x.ean) || ''
     ]),
     ['', { v: 'Total', s: XS.bold }, { v: '', s: XS.bold }, { v: '', s: XS.bold }, { f: `SUM(E${n0 + 1}:E${n0 + L})`, v: B.total, s: XS.tot }],
     ['', 'Et queda per comprar', '', '', { f: `E${n0 + L + 1}-SUMIF(H${n0 + 1}:H${n0 + L},"Sí",E${n0 + 1}:E${n0 + L})`, v: B.left, s: XS.eur }]
   ];
   const sheets = [
-    ...(no ? [] : [{ n: 'Pressupost', w: [16, 44, 9, 16, 14, 46, 40, 11], r: money, fix: 4 }]),
+    ...(no ? [] : [{ n: 'Pressupost', w: [16, 44, 9, 16, 14, 46, 40, 11, 24, 17], r: money, fix: 4 }]),
     {
       n: 'Peces',
       w: [16, 44, 80],
@@ -456,6 +459,7 @@ function makeText() {
     no ? '|---|---|---|' : '|---|---|---|---|',
     ...B.rows.map(r => `| ${r.role} | ${r.name} | ${r.q} |${no ? '' : ` ${r.stock ? 'inclòs' : r.unit ? euro(r.unit * r.q) : 'sense preu'} |`}`),
     ...(no ? [] : ['', `**Total aproximat: ${euro(B.total)}** (preus vistos el ${PRICE_DATE}, amb IVA${B.missing ? `; falten ${B.missing} preus` : ''})`]),
+    ...(aPart().length ? ['', `Et caldrà a part: ${aPart().map(a => a[0]).join('; ')}.`] : []),
     '',
     `- Compatibilitat: ${p.crit ? `${p.crit} ${p.crit === 1 ? 'error' : 'errors'}` : p.warn ? `${p.warn} ${p.warn === 1 ? 'avís' : 'avisos'}` : 'tot encaixa'}`,
     `- Consum en ${WORKLOADS[state.workload].label.toLowerCase()}: ${t.pw.total} W`,
@@ -471,8 +475,8 @@ const makeCsv = () => {
   return (
     '\ufeff' +
     [
-      no ? ['Tipus', 'Peça', 'Unitats'] : ['Tipus', 'Peça', 'Unitats', 'Preu per unitat (€)', 'Origen del preu'],
-      ...budget(state, P).rows.map(r => (no ? [r.role, r.name, r.q] : [r.role, r.name, r.q, r.stock ? '0' : dec(r.unit || ''), r.src]))
+      no ? ['Tipus', 'Peça', 'Unitats', 'Referència', 'EAN'] : ['Tipus', 'Peça', 'Unitats', 'Preu per unitat (€)', 'Origen del preu', 'Referència', 'EAN'],
+      ...budget(state, P).rows.map(r => [...(no ? [r.role, r.name, r.q] : [r.role, r.name, r.q, r.stock ? '0' : dec(r.unit || ''), r.src]), (!r.stock && r.x && r.x.mpn) || '', (!r.stock && r.x && r.x.ean) || ''])
     ]
       .map(r => r.map(q).join(';'))
       .join('\r\n')

@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const KEY = 'pcbuilder3d.v2',
-    VERSION = '7.0';
+    VERSION = '7.1';
   const MANUAL = /*MANUAL*/; // guia de manteniment, també dins del ZIP del projecte
   // Botó (i): obre l'explicació INFO[k]
   const I = k => `<button type="button" class="i" data-act="info" data-v="${k}" aria-label="Què és: ${INFO[k] ? INFO[k][0] : k}">i</button>`;
@@ -312,7 +312,7 @@
   // Prova cada opció dins del muntatge actual i en diu el resultat
   function fitTag(role, id) {
     const p = solve({ ...state, [role]: id, ...(role === 'case' ? { psuPos: 'auto', psuFan: 'auto' } : null) }),
-      c = p.checks.find(c => c.roles.includes(role) && c.level !== 'ok' && c.id !== 'est' && countsNow(c, role));
+      c = p.checks.find(c => c.roles.includes(role) && c.level !== 'ok' && !(c.level === 'info' && QUIET.has(c.id)) && countsNow(c, role));
     if (!c) return ['ok', 'Encaixa'];
     const mmv = /mm$/.test(c.value) ? c.value.replace('-', '−') : null;
     return [
@@ -340,9 +340,13 @@
           bays: 'Falten llocs de disc',
           bays2: 'Falten llocs de disc',
           boot: 'Lent per al sistema',
-          m2share: 'Mira el manual'
+          m2share: 'Mira el manual',
+          pcie: 'Falten cables',
+          eps: 'Falta un EPS',
+          sataP: 'Falten cables',
+          ramMax: 'Passa del màxim'
         }[c.id] ||
-        'Xoca'
+        (['hit', 'wall'].includes(c.id) ? 'Xoca' : 'Revisa-ho')
     ];
   }
 
@@ -1124,7 +1128,7 @@
     <div><h2>Peça per peça${I('comprat')}</h2>${parts
       .map(
         (i, k) =>
-          `<div class="bom${i.have ? ' done' : ''}">${i.stock ? '<span></span>' : `<input type="checkbox" id="b-${k}" data-buy="${esc(i.id)}" aria-label="Ja el tinc: ${esc(i.name)}"${i.have ? ' checked' : ''}>`}<div><small>${i.role}${i.q > 1 ? ` · ${i.q} unitats` : ''}</small><b>${esc(i.name)}</b><small>${esc(i.src)}</small>${i.pvp ? `<small>PVP oficial: ${esc(i.pvp)}</small>` : ''}${i.over ? `<small class="ovr">Costa ${dec(i.over.toFixed(1))} vegades el PVP. Mira si et surt a compte un altre model.</small>` : ''}</div>${
+          `<div class="bom${i.have ? ' done' : ''}">${i.stock ? '<span></span>' : `<input type="checkbox" id="b-${k}" data-buy="${esc(i.id)}" aria-label="Ja el tinc: ${esc(i.name)}"${i.have ? ' checked' : ''}>`}<div><small>${i.role}${i.q > 1 ? ` · ${i.q} unitats` : ''}</small><b>${esc(i.name)}</b><small>${esc(i.src)}</small>${i.x && i.x.mpn && !i.stock ? `<small class="num">Ref. ${esc(i.x.mpn)}</small>` : ''}${i.pvp ? `<small>PVP oficial: ${esc(i.pvp)}</small>` : ''}${i.over ? `<small class="ovr">Costa ${dec(i.over.toFixed(1))} vegades el PVP. Mira si et surt a compte un altre model.</small>` : ''}</div>${
             i.stock
               ? '<span class="num inc">Inclòs</span>'
               : `<span class="eu"><input type="number" id="p-${k}" data-price="${esc(i.id)}" min="0" step="any" inputmode="decimal" placeholder="${i.unit ? '' : '–'}" aria-label="Preu per unitat de ${esc(i.name)}" value="${i.unit || ''}"></span><div class="lk">${shopLinks(
@@ -1136,6 +1140,7 @@
       )
       .join('')}
       <p class="note" style="margin:10px 0 0">Preus vistos el ${PRICE_DATE}, per unitat. Obre els enllaços i, si han canviat, escriu el nou al requadre. Buida'l per recuperar el nostre.</p></div>
+    ${apartBlock()}
     <div><h2>Altres despeses${I('extres')}</h2>${state.extras.map((e, i) => `<div class="ex"><input type="text" id="x-n${i}" data-ex="n" data-k="${i}" maxlength="60" aria-label="Concepte" placeholder="Windows, monitor, enviament…" value="${esc(e.n)}"><span class="eu"><input type="number" id="x-v${i}" data-ex="v" data-k="${i}" min="0" step="any" inputmode="decimal" aria-label="Import" value="${e.v || ''}"></span><button type="button" class="ic" data-act="exdel" data-v="${i}" aria-label="Treu aquesta despesa">${X_IC}</button></div>`).join('')}<div class="row"${state.extras.length ? '' : ' style="margin-top:0"'}><button type="button" class="btn" data-act="exadd"${state.extras.length >= 20 ? ' disabled' : ''}>Afegeix una despesa</button></div>${extraChips()}</div>
     ${ownBlock()}
     <p class="note">Fonts dels preus: ${PRICE_SRC.map(([a, u]) => `<a href="${u}" target="_blank" rel="noopener">${a}</a>`).join(', ')}.</p>`;
@@ -1634,7 +1639,7 @@
     search: () => {
       openDlg(
         'Cerca',
-        `<div class="find"><input type="search" id="gq" placeholder="Peça, mida, preu, acció o dubte" aria-label="Cerca a tot el programa" autocomplete="off"></div><div id="gr"><p class="note">Pots barrejar mides i preus: «gràfica nvidia menys de 300 mm i 700 €», «placa am5 matx wifi», «font sfx 850 w». També hi ha accions, com «mapa tèrmic», i dubtes, com «pressió».</p></div>`
+        `<div class="find"><input type="search" id="gq" placeholder="Peça, mida, preu, referència o dubte" aria-label="Cerca a tot el programa" autocomplete="off"></div><div id="gr"><p class="note">Pots barrejar mides i preus: «gràfica nvidia menys de 300 mm i 700 €», «placa am5 matx wifi», «font sfx 850 w». També hi ha accions, com «mapa tèrmic», i dubtes, com «pressió».</p></div>`
       );
       $('gq').focus();
     },
@@ -2259,7 +2264,8 @@
     else if (d.tog) setView({ [d.tog]: e.target.checked });
     else if (d.buy) {
       state.bought[d.buy] = e.target.checked;
-      e.target.closest('.bom').classList.toggle('done', e.target.checked);
+      const line = e.target.closest('.bom');
+      if (line) line.classList.toggle('done', e.target.checked);
       save();
       if (state.tab === 'budget') softBudget();
     } else if (d.slide === 'ambient' || d.slide === 'energyHours') {

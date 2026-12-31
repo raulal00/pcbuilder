@@ -26,6 +26,12 @@ def clean(n,b,cut=None,drop=()):
     n=' '.join(w if (len(w)<=4 or not w.isupper() or not w.isalpha()) else w.capitalize() for w in n.split())
     n=re.sub(r'\b(\w+)(\s+\1)+\b',r'\1',n,flags=re.I)
     return n.replace('|','/')
+# Una fila recorda la fitxa d'on ve, per treure'n després les connexions i les referències
+class Row(list):
+    def __init__(s,l,x=None): super().__init__(l); s.x=x
+    def __getitem__(s,i):
+        v=super().__getitem__(i); return Row(v,s.x) if isinstance(i,slice) else v
+    def __add__(s,o): return Row(super().__add__(o),s.x)
 def dedupe(rows,key,score):
     best={}
     for r in rows:
@@ -72,7 +78,7 @@ for x in load('PCCase'):
     n=re.sub(r'\b(iCUE LINK|iCUE)\s*','',n).strip()
     if len(n)<2 or len(n)>36: continue
     st='w' if re.search('wood|walnut|oak|heritage|bamboo',n0,re.I) else 'g' if kind==2 or re.search(r'pano|view|vista|glass front|crystal|aqua|prism|\bLX\b|vision|duo|king|xt view',n0,re.I) else 'm' if re.search('mesh|air|flow|lancool|torrent|performance',n0,re.I) else 'p'
-    rows.append([b,n,f,round(D),round(W),round(H),round(g),round(c),round(p) if p and 130<=p<=400 else 0,kind,st,dark(x,n0),1 if x.get('supports_rear_connecting_motherboard') else 0,yr(x),ver(x),*bays(x)])
+    rows.append(Row([b,n,f,round(D),round(W),round(H),round(g),round(c),round(p) if p and 130<=p<=400 else 0,kind,st,dark(x,n0),1 if x.get('supports_rear_connecting_motherboard') else 0,yr(x),ver(x),*bays(x)],x))
 rows=dedupe(rows,lambda r:(r[0],r[1].lower()),lambda r:(bool(r[8]),r[14],r[13],-r[11]))
 OUT['case']=[r[:13]+r[15:17] for r in sorted(rows,key=lambda r:(r[0].lower(),r[1].lower()))]; REP['case']=why
 # ---------- plaques ----------
@@ -110,7 +116,7 @@ for x in load('Motherboard'):
     n=re.sub(r'\s+',' ',n).strip()
     if len(n)<4 or len(n)>42: continue
     bk=x.get('back_connect_connectors'); btf=1 if bk and bk is not False or re.search(r'\bBTF\b|project zero|stealth',n0,re.I) else 0
-    rows.append([b,n,f,SK[s],dd,int(sl),btf,m2s(m2,f)[0],sata(x),ch,1 if re.search('white|snow|ice|\\bA\\b|pro ice|aero',n0,re.I) else 0,m2s(m2,f)[1],ver(x),yr(x)])
+    rows.append(Row([b,n,f,SK[s],dd,int(sl),btf,m2s(m2,f)[0],sata(x),ch,1 if re.search('white|snow|ice|\\bA\\b|pro ice|aero',n0,re.I) else 0,m2s(m2,f)[1],ver(x),yr(x)],x))
 rows=dedupe(rows,lambda r:(r[0],''.join(sorted(re.sub(r'[^a-z0-9]+',' ',re.sub(r'wi-?fi\s*(?=\d)','wifi',r[1].lower())).split())),r[4]),lambda r:(-r[11],r[8]!='',r[12],len(r[7]),r[13]))
 OUT['mobo']=[r[:12] for r in sorted(rows,key=lambda r:(r[3],r[0].lower(),r[1].lower()))]
 # ---------- gràfiques ----------
@@ -139,7 +145,7 @@ for x in load('GPU'):
         se=x['metadata'].get('series') or ''
         n=clean(se,b) if se and not re.search('RTX|RX |Default|GeForce|Radeon',se) else ''
         if not n: continue
-    rows.append([b,n,c,round(L),s,int(t),fans,plug,int(mem),1 if re.search('white|snow|ice|aero|frost',n0,re.I) else 0,ver(x),yr(x)])
+    rows.append(Row([b,n,c,round(L),s,int(t),fans,plug,int(mem),1 if re.search('white|snow|ice|aero|frost',n0,re.I) else 0,ver(x),yr(x)],x))
 def gkey(r): return (r[0],r[2],r[8],re.sub(r'\b(oc|white|v\d)\b|[^a-z0-9]','',r[1].lower()))
 rows=dedupe(rows,gkey,lambda r:(r[10],-r[9],-len(r[1])))
 for r in rows:
@@ -164,7 +170,7 @@ for x in load('PSU'):
     n=clean(n0,b,None,(r'80 ?(PLUS|\+)\s*\w*',r'\b(Certified|Cybenetics|Fully|Semi|Non|Full|Modular|Power Supply|PSU|SFX-L|SFX|ATX|Ready|PCIe ?\d?\.?\d?|ATX ?\d\.\d|White|High Performance|Series|Unit)\b',r'(Fully|Semi|Non)-Modular',r'\b\d{3,4} ?W(att)?s?\b',r'\b(Platinum|Titanium|Bronze)\b(?=\s*$)',r'[—–|].*',r'(?<=\d) ?\+'))
     n=re.sub(r'\bEfficien\w+\b.*','',n).strip(' -/,&|.'); n=re.sub(r'\s+',' ',n)
     if len(n)<2 or len(n)>30: continue
-    rows.append([b,n,'ASX'.index({'ATX':'A','SFX':'S','SFX-L':'X'}[f]),int(w),round(L),ef,h,yr(x),ver(x)])
+    rows.append(Row([b,n,'ASX'.index({'ATX':'A','SFX':'S','SFX-L':'X'}[f]),int(w),round(L),ef,h,yr(x),ver(x)],x))
 rows=dedupe(rows,lambda r:(r[0],re.sub(r'[^a-z0-9]','',re.sub(r'\((19|20)\d\d\)','',r[1].lower())),r[3],r[2]),lambda r:(r[6]!=2,r[8],r[7]))
 # es queden les sèries actuals: any conegut >=2020, o connector natiu, o fitxa verificada
 rows=[r for r in rows if r[7]>=2018 or r[6]==1 or r[8]]
@@ -185,7 +191,7 @@ for x in load('RAM'):
     rg=1 if x.get('rgb') or 'RGB' in n0 else 0
     if rg and 'RGB' not in n: n+=' RGB'
     if len(n)<3 or len(n)>30: continue
-    rows.append([b,n,int(t[3]),k,int(cap),int(sp),int(num(x.get('cas_latency')) or 0),round(H,1) if H else 0,rg,1 if re.search('white|silver',n0,re.I) and not re.search('black',n0,re.I) else 0])
+    rows.append(Row([b,n,int(t[3]),k,int(cap),int(sp),int(num(x.get('cas_latency')) or 0),round(H,1) if H else 0,rg,1 if re.search('white|silver',n0,re.I) and not re.search('black',n0,re.I) else 0],x))
 rows=dedupe(rows,lambda r:(r[0],re.sub(r'[^a-z0-9]','',r[1].lower()),r[2],r[3],r[4],r[5]),lambda r:(r[7]>0,-r[9],-(r[6] or 99)))
 HS={}
 for r in rows:
@@ -207,7 +213,7 @@ for x in load('Storage'):
     n=clean(n0,b,r'\b(\d+(\.\d+)? ?[TG]B|SSD|M\.2|NVMe|Internal|Solid)\b',(r'\bwith\b.*',))
     n=re.sub(r'^(WD|Western Digital)[ _]+','',n); n=re.sub(r'^black (?=SN)','Black ',n,flags=re.I); n=re.sub(r' w/.*','',n,flags=re.I)
     if len(n)<2 or len(n)>28: continue
-    rows.append([b,n,int(g.group(1)),round(c/1000 if c>=1000 else c/1000,2),yr(x)])
+    rows.append(Row([b,n,int(g.group(1)),round(c/1000 if c>=1000 else c/1000,2),yr(x)],x))
 rows=[r for r in dedupe(rows,lambda r:(r[0],re.sub(r'[^a-z0-9]','',r[1].lower()),r[3]),lambda r:r[2]) if r[2]>3 or r[3]>=1]
 rs,rh=[],[]
 for x in load('Storage'):
@@ -215,10 +221,10 @@ for x in load('Storage'):
     if x.get('interface')!='SATA 6.0 Gb/s' or not c: continue
     if x.get('form_factor')=='2.5"' and x.get('storage_type')=='SSD' and b in SB and c>=440:
         n=clean(n0,b,r'\b(\d+(\.\d+)? ?[TG]B|SSD|SATA|III|Internal|Solid State Drive|Solid|State|Drive|6\.0 ?Gb/s|3D NAND|TLC|QLC)\b',(r'\bwith\b.*',r'2\.5.*')); n=re.sub(r'^(WD|Western Digital)[ _]+','',n); n=re.sub(r'\s+',' ',n).strip(' -')
-        if 2<=len(n)<=24 and not re.search(r'enterprise|data ?cent|PM8|SM8|D3-|DC\d|5[0-9]00|premier (pro )?sp|^sp\d',n0,re.I) and n.lower() not in('western digital','wd','easystore','barracuda compute'): rs.append([b,n,'s',round(c/1000,2),yr(x)])
+        if 2<=len(n)<=24 and not re.search(r'enterprise|data ?cent|PM8|SM8|D3-|DC\d|5[0-9]00|premier (pro )?sp|^sp\d',n0,re.I) and n.lower() not in('western digital','wd','easystore','barracuda compute'): rs.append(Row([b,n,'s',round(c/1000,2),yr(x)],x))
     if x.get('form_factor')=='3.5"' and x.get('storage_type')=='HDD' and b in('Seagate','WD','Toshiba') and c>=1000:
         n=HDDNAME(n0); k=re.search(r'(\d{4}) ?RPM',n0,re.I)
-        if n and k: rh.append([b,n,'h'+k.group(1),round(c/1000,2),yr(x)])
+        if n and k: rh.append(Row([b,n,'h'+k.group(1),round(c/1000,2),yr(x)],x))
 rows+=[*dedupe(rs,lambda r:(r[0],re.sub(r'[^a-z0-9]','',r[1].lower()),r[3]),lambda r:r[4]),*dedupe(rh,lambda r:(r[0],r[1],r[3]),lambda r:(r[4],r[2]))]
 OUT['storage']=[r[:4] for r in sorted(rows,key=lambda r:(str(r[2])[0] in 'sh',str(r[2])[0],r[0].lower(),r[1].lower(),r[3]))]
 # ---------- ventiladors 120 mm ----------
@@ -238,7 +244,7 @@ for x in load('CaseFan'):
     if len(n)<2 or len(n)>28: continue
     mm=num(x.get('static_pressure')); mm=round(mm,2) if mm and .3<=mm<=9 else 0
     if not str(S) in n and not re.search(r'[1a-zA-Z](12|14)|1[24]0',n): n+=f' {int(S)}'
-    rows.append([b,n,int(S),round(th),round(af,1),round(db,1),rg,1 if re.search('white',n0,re.I) and 'lack' not in n0 else 0,mm])
+    rows.append(Row([b,n,int(S),round(th),round(af,1),round(db,1),rg,1 if re.search('white',n0,re.I) and 'lack' not in n0 else 0,mm],x))
 rows=dedupe(rows,lambda r:(r[0],re.sub(r'\b(single|triple)\b|[^a-z0-9]','',r[1].lower()),r[2]),lambda r:(r[8]>0,-r[7],-r[5]))
 OUT['fan']=sorted(rows,key=lambda r:(r[0].lower(),r[1].lower()))
 # ---------- dissipadors ----------
@@ -263,12 +269,12 @@ for x in load('CPUCooler'):
         if str(int(rs)) not in n: n+=f' {int(rs)}'
         T=num(x.get('radiator_thickness'));ft=num(x.get('fan_thickness')); T=round((T or 27)+(ft or 25)) if T and 20<=T<=45 else 0
         if re.search('Liquid Freezer III',n): T=63
-        rows.append([b,n,2,int(rs),T,db,mask,yr(x)])
+        rows.append(Row([b,n,2,int(rs),T,db,mask,yr(x)],x))
     else:
         H=num(x.get('height')); 
         if not H or not 25<=H<=175: continue
         ty=1 if H<=85 or re.search(r'NH-C1|top[- ]?flow|AXP|Shadow Rock TF|Big Shuriken',n0) else 0
-        rows.append([b,n,ty,round(H),2 if ty==0 and re.search(DU,n0,re.I) else 1,db,mask,yr(x)])
+        rows.append(Row([b,n,ty,round(H),2 if ty==0 and re.search(DU,n0,re.I) else 1,db,mask,yr(x)],x))
 rows=dedupe(rows,lambda r:(r[0],re.sub(r'\b(chromax|digital|se-?am4|lga|am5|v2|v3)\b|[^a-z0-9]','',r[1].lower()),r[2],r[3]),lambda r:(r[7],r[5]>0,-len(r[1])))
 OUT['cooler']=[r[:7] for r in sorted(rows,key=lambda r:(r[2]==2,r[0].lower(),r[1].lower()))]
 
@@ -299,7 +305,7 @@ for x in load('CPU'):
         ppt=ppt or {65:182 if n>=20 else 150,58:89,60:89,150:253}.get(tdp,181)
         rth=.09 if ppt>200 else .12 if ppt>150 else .17
     nm=('AMD ' if amd else 'Intel Core ')+m.group(1).replace('-',' ')+mod
-    rows.append([nm.replace('  ',' '),SK[s],n,int(ppt),rth,GAME[mod],min(100,round(work)),tdp])
+    rows.append(Row([nm.replace('  ',' '),SK[s],n,int(ppt),rth,GAME[mod],min(100,round(work)),tdp],x))
 rows=dedupe(rows,lambda r:r[0],lambda r:r[3])
 OUT['cpu']=[r[:7] for r in sorted(rows,key=lambda r:(r[1],-r[5],r[0]))]
 
@@ -319,12 +325,94 @@ OUT['cpu']=[r for r in OUT['cpu'] if r[0].split()[-1] not in CUR]
 for k,v in OUT.items(): print(k,len(v),round(len(json.dumps(v,ensure_ascii=False,separators=(',',':')))/1024),'KB')
 print(REP)
 
+
+# ---------- connexions i referències ----------
+# Al final de cada línia: connexions|referència del fabricant|ASIN d'Amazon.es|EAN (en base 36). El que la fitxa no diu queda buit
+def b36(n):
+    s=''
+    while n: n,r=divmod(n,36); s='0123456789abcdefghijklmnopqrstuvwxyz'[r]+s
+    return s
+def outs(v,a):
+    # sortides de vídeo: HDMI i DisplayPort
+    h=sum(int(n or 1) for n,k in a if k=='h'); d=sum(int(n or 1) for n,k in a if k=='d'); return f'v{h},{d}' if 0<h+d<=6 else ''
+def io(k,x,n0):
+    o=[]
+    if k=='mobo':
+        mx=num((x.get('memory') or {}).get('max')); back=[str(p) for p in x.get('back_panel_ports') or []]; bt=' '.join(back)
+        if mx and mx>=32: o.append(f'm{int(mx)}')
+        w=str(x.get('wireless_networking') or ''); q=re.search(r'wi-?fi ?(\d)\s*(E\b)?',w+' '+n0,re.I)
+        has=q or (w and not re.search('none|^no$',w,re.I)) or re.search(r'wi-?fi|wireless|\bax\b|\bac\b|\bbe\b',n0,re.I) or re.search(r'antenn|\d ?x ?wi-?fi|^wi-?fi',bt,re.I)
+        if q and q.group(1) in '4567': o.append(f"w{q.group(1)}{'E' if q.group(2) else ''}")
+        elif has: o.append('w')
+        elif len(back)>=6: o.append('w0')
+        e=[float(m.group(1)) for q in x.get('onboard_ethernet') or [] if (m:=re.match(r'([\d.]+) ?Gb',str(q.get('speed'))))]
+        if e: o.append(f'n{max(e):g}')
+        if (x.get('bios_features') or {}).get('flashback') or re.search(r'flash ?back|q-flash plus|flash bios',bt,re.I): o.append('f')
+        h=x.get('fan_headers') or {}
+        if num(h.get('case_fan')): o.append(f"h{int(h['case_fan']+(h.get('pump') or 0))}")
+        c=[str(p) for p in (x.get('power_connectors') or {}).get('cpu_power') or []]; c8=sum('8' in p for p in c); c4=sum('4' in p for p in c)
+        if c8 and c8<=3: o.append(f'e{c8+.5*min(c4,1):g}')
+        u=x.get('usb_headers') or {}
+        if (u.get('usb_3_2_gen_2') or 0)+(u.get('usb_3_2_gen_2x2') or 0)>0: o.append('c')
+        if len(back)>=4:
+            a=[]
+            for p in back:
+                if re.search('hdmi',p,re.I): a.append(((re.match(r'(\d)',p) or [0,1])[1],'h'))
+                elif re.search(r'display ?port',p,re.I): a.append(((re.match(r'(\d)',p) or [0,1])[1],'d'))
+            v=outs(x,a); 
+            if v: o.append(v)
+    elif k=='psu':
+        c=x.get('connectors') or {}
+        if num(c.get('eps_8_pin')): o.append(f"e{int(c['eps_8_pin'])}")
+        if num(c.get('pcie_6_plus_2_pin')): o.append(f"p{int(c['pcie_6_plus_2_pin'])}")
+        if num(c.get('sata')): o.append(f"s{int(c['sata'])}")
+        m={'Full':'F','Semi-Modular':'S','Semi':'S','Non-Modular':'N'}.get(x.get('modular'))
+        if m: o.append('m'+m)
+    elif k=='gpu':
+        v=x.get('video_outputs') or {}; g=lambda s:sum(int(n) for q,n in v.items() if q.startswith(s) and isinstance(n,(int,float)))
+        s=outs(x,[(g('hdmi'),'h'),(g('displayport'),'d')]) if g('hdmi')+g('displayport') else ''
+        if s: o.append(s)
+    elif k=='case':
+        p=' '.join(map(str,x.get('front_usb_ports') or [])) or str(x.get('front_panel_usb') or '')
+        if p.strip(): o.append('c1' if re.search(r'type[- ]?c\b|usb[- ]c\b',p,re.I) else 'c0')
+    elif k=='ram':
+        p=x.get('profile_support') or []; s=''.join(c for c,n in (('X','XMP'),('E','EXPO')) if n in p)
+        if s: o.append('x'+s)
+    return ';'.join(o)
+FOLD={'case':'PCCase','mobo':'Motherboard','cpu':'CPU','cooler':'CPUCooler','gpu':'GPU','ram':'RAM','psu':'PSU','storage':'Storage'}
+CNT={}
+def comptes(k):
+    # En quantes fitxes surt cada codi: si surt en més d'una, no se sap de quina peça és i no es guarda
+    if k not in CNT:
+        c=CNT[k]=collections.Counter()
+        for x in load(FOLD.get(k,'CaseFan')):
+            i=x.get('identifiers') or {}
+            c.update({q['value'].strip().upper().lstrip('0') for q in i.get('identifiers') or []}|{q['source_product_id'] for q in i.get('retailer_listings') or [] if q['source']=='amazon' and q['channel']=='es'})
+    return CNT[k]
+pla=lambda s:re.sub(r'[^a-z0-9]','',s.lower())
+def refs(k,x):
+    i=x.get('identifiers') or {}; L=i.get('identifiers') or []; c=comptes(k); nm=pla(x['metadata']['name']); un=lambda v:c[v.strip().upper().lstrip('0')]==1
+    # Una «referència» que només repeteix el nom no serveix per demanar la peça
+    m=next((q['value'].strip() for q in L if q['type']=='mpn' and 5<=len(q['value'].strip())<=26 and re.fullmatch(r'[\w ./+#-]+',q['value'].strip()) and un(q['value']) and pla(q['value']) not in nm),'')
+    e=next((q['value'] for q in L if q['type']=='ean' and re.fullmatch(r'\d{12,13}',q['value']) and un(q['value'])),'')
+    a=next((q['source_product_id'] for q in i.get('retailer_listings') or [] if q['source']=='amazon' and q['channel']=='es' and re.fullmatch(r'B0[A-Z0-9]{8}',q['source_product_id']) and c[q['source_product_id']]==1),'')
+    return f"{m}|{a[2:]}|{b36(int(e)) if e else ''}"
+cua=lambda k,x:f"{io(k,x,x['metadata']['name'])}|{refs(k,x)}"
+XTRA={}
+for k,d in json.load(open(os.path.join(AQUI,'..','src','revisades.json'),encoding='utf8')).items():
+    if k=='_': continue
+    ix={x['opendb_id']:x for x in load(FOLD[k])}
+    for i,v in d.items():
+        if v[:4]=='mpn:': XTRA[f'{k}:{i}']=f'|{v[4:]}||'
+        elif v in ix: XTRA[f'{k}:{i}']=cua(k,ix[v])
+        else: print('revisades.json: ja no hi és',k,i)
+
 import subprocess
 rev=subprocess.run(['git','-C',ROOT,'log','-1','--format=%h'],capture_output=True,text=True).stdout.strip()
 def enc(k,v):
     ix=[0] if k!='cpu' else []
     if k=='gpu': ix=[0,2]
-    tabs=[]; rows=[list(r) for r in v]
+    tabs=[]; rows=[[*r,cua(k,r.x)] for r in v]
     for i in ix:
         t=sorted({r[i] for r in rows}) if i==0 else [c for c in CO if any(r[i]==c for r in rows)]
         tabs.append(t)
@@ -337,12 +425,13 @@ o=[f"""/* ============================================================
    Data from BuildCores OpenDB (https://github.com/buildcores/buildcores-open-db),
    licensed under CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/).
    Source release: commit {rev}. Changes: filtered to current parts, names shortened,
-   colour variants merged, units normalised, identifiers and shop listings removed,
+   colour variants merged, units normalised, one manufacturer reference, EAN and Amazon.es code kept per part,
+   connectors summarised,
    performance and thermal figures added. This data block stays under the same licence.
    Cada línia és una peça; les columnes es llegeixen a expandDB().
    ============================================================ */""",f"const DB = {{ rev:'{rev}', n:{tot},"]
 for k,v in OUT.items():
     t,b=enc(k,v); assert '`' not in b and '${' not in b and '\\' not in b
     o.append(f"  {k}:{{ t:{json.dumps(t,ensure_ascii=False,separators=(',',':'))}, r:`{b}` }},")
-o.append('};')
+o.append('  x:`'+'\n'.join(f'{k}|{v}' for k,v in XTRA.items())+'`\n};')
 open(os.path.join(AQUI,'..','src','db.js'),'w',encoding='utf8').write('\n'.join(o)+'\n'); print(tot,len('\n'.join(o))//1024,'KB')

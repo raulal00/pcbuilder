@@ -337,6 +337,7 @@ function ventPlan(p, s) {
 }
 
 /*DRIVES*/
+/*LINKS*/
 function layout(s) {
   const q = pick(s), c = q.case, m = q.mobo, co = q.cooler, g = q.gpu, r = q.ram, ps = q.psu, f = q.fan;
   const [mw, mh] = FF_SIZE[m.ff];
@@ -559,15 +560,17 @@ function check(s) {
   if (g.plug === '12V-2x6' && ps.hp === 0) add('hp', 'warn', 'Connector de la gràfica', 'Amb adaptador', 'La gràfica va amb 12V-2x6 i la fitxa de la font no en porta cap de natiu. Caldrà l\'adaptador que ve amb la gràfica.', ['psu','gpu','cables']);
   else if (g.plug === '12V-2x6' && ps.hp === 1) add('hp', 'ok', 'Connector de la gràfica', 'Natiu', 'La font porta un cable 12V-2x6 o 12VHPWR.', ['psu','gpu','cables']);
   driveChecks(p, add);
+  linkChecks(p, add);
   // Coses que no surten de les mides i que donen feina el dia del muntatge
   const chip = (m.name.match(/\b([XBAHZ][3-9]\d0)(?=[EMIA]?\b|[EMI]?[- ])/i) || [])[1], gen = +(cpu.name.match(/(?:Ryzen \d |i\d[- ])(\d{4,5})/) || [])[1] || 0;
   const old = cpu.socket === m.socket && chip && (
     (m.socket === 'AM5' && /^(A62|B65|X67)0$/i.test(chip) && gen >= 9000) || (m.socket === 'AM5' && /7500X3D|7700X3D|9850X3D|9950X3D2/.test(cpu.name)) ||
     (m.socket === 'AM4' && /^(A32|B35|X37|B45|X47|X57|A52|B55)0$/i.test(chip) && gen >= 5000 && gen < 6000) ||
     (m.socket === 'LGA1700' && /^(H61|B66|H67|Z69)0$/i.test(chip) && gen >= 13000) || (m.socket === 'LGA1851' && /Plus\b/.test(cpu.name)));
-  if (old) add('bios', 'info', 'BIOS de la placa', 'Al dia', `${cpu.name} és més nou que la ${chip.toUpperCase()}. Si la placa fa temps que és al magatzem, pot no engegar fins que s'actualitzi la BIOS. Demana-la ja actualitzada o una placa que ho permeti sense processador.`, ['mobo','cpu']);
+  if (old) add('bios', 'info', 'BIOS de la placa', 'Al dia', `${cpu.name} és més nou que la ${chip.toUpperCase()}. Si la placa fa temps que és al magatzem, pot no engegar fins que s'actualitzi la BIOS. ${m.io && m.io.f ? 'Aquesta es pot actualitzar sense processador, amb un llapis USB i el botó del darrere.' : 'Demana-la ja actualitzada o una placa que ho permeti sense processador.'}`, ['mobo','cpu']);
   if (m.socket === 'AM5' && r.ddr === 5 && r.mts > 6400) add('ramSpeed', 'info', 'Velocitat de la memòria', `${r.mts} MT/s`, 'En AM5, 6000 MT/s és el punt més equilibrat. Per sobre de 6400, moltes unitats no són estables o van en un mode més lent.', ['ram','cpu']);
-  if (!/wi-?fi|wireless|\bax\b|\bac\b|\bbe\b|\bW[67]?E?$/i.test(m.name) && !WIFI.has(m.id)) add('wifi', 'info', 'Wi-Fi', 'Per confirmar', 'El nom de la placa no diu que en porti. Si no hi arriba el cable de xarxa, mira-ho a la fitxa o compta amb una targeta o un adaptador USB.', ['mobo']);
+  const wf = hasWifi(m);
+  if (!wf) add('wifi', 'info', 'Wi-Fi', wf === false ? 'No en porta' : 'Per confirmar', wf === false ? 'La fitxa de la placa no en dona. Si no hi arriba el cable de xarxa, compta amb una targeta PCIe o un adaptador USB.' : 'El nom de la placa no diu que en porti. Si no hi arriba el cable de xarxa, mira-ho a la fitxa o compta amb una targeta o un adaptador USB.', ['mobo']);
   const est = [[c,'case'],[co,'cooler'],[g,'gpu'],...(p.dr.sata.used || p.dr.m2.used > 1 ? [[m,'mobo']] : [])].filter(([x]) => x.est.length); if (g.plug === '12V-2x6' && ps.hp === 2) est.push([{ est:['si porta connector 12V-2x6'] },'psu']);
   if (est.length) add('est', 'info', 'Dades deduïdes', `${est.reduce((a, [x]) => a + x.est.length, 0)}`, `La fitxa no les dona i s'han calculat per regla. ${est.map(([x, k]) => `${ROLES[k]}: ${x.est.join(', ')}`).join('. ')}. Confirma-ho al manual.`, est.map(([, k]) => k));
   const reach = CABLE_REACH[ps.fmt], short = Object.keys(p.len).filter(k => p.len[k] > reach[k]);

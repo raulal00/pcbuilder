@@ -1,6 +1,6 @@
 # PC Builder 3D · Guia de manteniment
 
-Versió 7.0 · 31/12/2026
+Versió 7.1 · 31/12/2026
 
 Aquesta guia explica com ampliar la base de dades i com tocar el programa sense trencar-lo.
 
@@ -61,6 +61,7 @@ El fitxer es construeix a partir de peces més petites, que són al ZIP del codi
 | `update.js` | Actualitzacions per web, fulls enllaçats i `cataleg.json` | ui, own |
 | `cataleg.json` | Peces i preus que es poden canviar sense tocar codi | – |
 | `share.js` | Enllaç, QR i aplicació instal·lable | ui, docs, own |
+| `links.js` | Connexions (`linkChecks`, `linkRows`) i cerca per referència o EAN (`byRef`) | core |
 | `search.js` | Cercador: entén mides, preus i paraules (`parseQ`), corregeix errades (`dist`) i ordena (`runQ`) | ui |
 | `nav.js` | Navegació: quatre apartats (`NAV`), pàgines amb «enrere», icones (`GLYPH`), llista i fitxa de cada peça | ui |
 | `es.json` | Traducció al castellà, text per text | – |
@@ -163,6 +164,8 @@ Després d'afegir línies, **suma-les a `DB.n`**. Si no quadra, la comprovació 
 L'identificador surt del nom. Per això, **si canvies el nom d'una peça publicada, els muntatges desats que la feien servir deixaran de trobar-la** i passaran a la peça per defecte.
 
 Per refer tota la base des d'una versió nova de BuildCores OpenDB: clona'n el repositori i executa `python3 eines/importa.py ruta/open-db`. Torna a escriure `src/db.js` amb la versió i el recompte ja posats. Després, passa `node test.mjs`.
+
+**Connexions i referències.** Cada línia acaba amb quatre columnes: `connexions|referència|ASIN|EAN en base 36`. Les connexions són lletres amb un valor, separades per `;` (la llista és a `links.js`). Si la fitxa no dona una dada, queda buida i no es comprova. Les referències que surten en més d'una fitxa es descarten. Per a les peces revisades a mà, `src/revisades.json` diu a quina fitxa d'OpenDB corresponen.
 
 ### 5.2 Peces revisades a mà: `CATALOG`, a `core.js`
 Surten primeres a les llistes. Copia una línia semblant i canvia `id` i mides. L'`id` ha de ser curt, únic i no canviar mai.
@@ -317,6 +320,7 @@ El programa obre projectes de totes les versions anteriors: `sanitize()` omple e
 
 ## 13. Historial
 
+- **7.1** · Comprova els cables de la font, la memòria màxima, els endolls de ventilador i el USB-C del davant. Fitxa de connexions amb referència i EAN, que també es poden buscar i casen la llista de preus. Llista «Et caldrà a part» i «Ja la tinc».
 - **7.0** · Navegació nova: quatre apartats (Munta, Revisa, Preu, Desa) i una pàgina per a cada peça, amb «enrere». Cercador que entén mides, preus i característiques, i corregeix errades. Base de 9.600 peces, amb generacions anteriors de gràfiques i processadors, que es poden triar però no es recomanen. Aspecte nou.
 - **6.4** · Compartir amb enllaç i codi QR, també a la fitxa del client. Instal·lable al mòbil i al PC, i obre sense connexió. Notes de BIOS, Wi-Fi i velocitat de memòria. Avís quan un preu supera molt el PVP. Primer exemple compacte i assequible. 20 peces més amb les mides del fabricant.
 - **6.3** · Un sol programa complet per a tothom. Desapareix l'edició reduïda per a comerços.
@@ -374,7 +378,7 @@ En obrir-se, i cada hora si queda obert, el programa busca novetats. Fa servir l
 { "format": 1,
   "versio": "2027.1.15",
   "dataPreus": "15/1/2027",
-  "programa": { "versio": "7.0", "url": "" },
+  "programa": { "versio": "7.1", "url": "" },
   "peces": [ { "tipus": "mobo", "nom": "MSI PRO B850M-A WIFI", "ff": "mATX", "socket": "AM5",
                "ddr": 5, "slots": 4, "m2s": "54", "sata": 4, "preu": 139.9, "botiga": "PcComponentes",
                "font": "https://…" } ],

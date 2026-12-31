@@ -65,7 +65,7 @@ function applyCatalog() {
   memo = { k: '' };
 }
 const HEADS = {
-  ref: ['ref', 'referencia', 'sku', 'codi', 'codigo', 'ean', 'mpn', 'part number'],
+  ref: ['ref', 'referencia', 'sku', 'codi', 'codigo', 'ean', 'ean13', 'codi ean', 'codigo ean', 'codi de barres', 'codigo de barras', 'mpn', 'part number', 'ref fabricant', 'ref fabricante', 'referencia fabricant', 'referencia fabricante'],
   name: ['nom', 'nombre', 'article', 'articulo', 'descripcio', 'descripcion', 'producte', 'producto', 'name'],
   pvp: ['pvp', 'preu', 'precio', 'venda', 'venta', 'preu venda', 'precio venta', 'price'],
   st: ['estoc', 'stock', 'existencies', 'existencias', 'unitats', 'unidades', 'quantitat', 'cantidad', 'disponible']
@@ -84,6 +84,7 @@ function readTariff(text) {
   const H = rows[0].map(h => norm(h).replace(/[.()€%]/g, ' ').replace(/\s+/g, ' ').trim()),
     at = Object.fromEntries(Object.entries(HEADS).map(([k, a]) => [k, H.findIndex(h => a.includes(h))]));
   if (at.name < 0 || at.pvp < 0) return { err: 'Calen una columna «nom» i una de «pvp».' };
+  const refCols = H.map((h, i) => (HEADS.ref.includes(h) ? i : -1)).filter(i => i >= 0);
   const idx = new Map();
   PART_ROLES.forEach(r =>
     ((FULL || CATALOG)[r] || []).concat(CATALOG[r].filter(x => x.mine)).forEach(x => {
@@ -102,8 +103,10 @@ function readTariff(text) {
       st = at.st < 0 || q[at.st] === undefined || q[at.st] === '' ? null : Math.round(money(q[at.st]));
     if (!name) return;
     const S = new Set(toks(name));
-    let best = null;
-    S.forEach(w => (idx.get(w) || []).forEach(c => (!best || c[0].length > best[0].length) && c[0].every(z => S.has(z)) && (best = c)));
+    // L'EAN o la referència del fabricant manen; si no hi són, es mira la descripció
+    const byr = refCols.map(i => byRef(q[i])).find(Boolean);
+    let best = byr ? [null, ...byr] : null;
+    if (!best) S.forEach(w => (idx.get(w) || []).forEach(c => (!best || c[0].length > best[0].length) && c[0].every(z => S.has(z)) && (best = c)));
     best ? hit.push({ k: `${best[1]}:${best[2].id}`, name, to: best[2].name, t: { ref, pvp, st } }) : miss.push([ref, name, pvp || '', st ?? '']);
   });
   return { hit, miss };

@@ -396,6 +396,10 @@ function buildPdf(d) {
         y += 18;
       }
       y = pdf.para(M, y, `${B.text}${B.extras ? '' : ' No inclou el sistema operatiu, el muntatge ni els perifèrics.'}`, CW, { s: 9.5, c: mute }) + 5;
+      if (d.apart.length) {
+        need(60);
+        y = pdf.para(M, y + 4, `Et caldrà a part: ${d.apart.map(a => a[0]).join('; ')}.`, CW, { s: 10 }) + 8;
+      }
       pdf.text(M, y, 'Fonts dels preus:', { s: 9, c: mute });
       let fx = M + 78;
       PRICE_SRC.forEach(([a, u]) => {

@@ -158,7 +158,7 @@ function mainPage() {
       const o = find(r, state[r]),
         bad = badOf(r),
         e = eurOf(r);
-      return row('open', r, r, ROLES[r], esc(o.name), `${e ? `<span class="num">${euro(e, 0)}</span>` : ''}${bad ? `<span class="tag num ${bad.level}">${esc(bad.value)}</span>` : ''}`, `part-${r}`);
+      return row('open', r, r, ROLES[r], esc(o.name), `${state.bought[`${r}:${o.id}`] ? '<span class="num hv">Ja la tens</span>' : e ? `<span class="num">${euro(e, 0)}</span>` : ''}${bad ? `<span class="tag num ${bad.level}">${esc(bad.value)}</span>` : ''}`, `part-${r}`);
     }).join('')}</div>
     <div class="grp">
       ${row('place', 'vent', 'vent', 'Ventilació', `${n} ${n === 1 ? 'ventilador' : 'ventiladors'}, ${t.noise} dB`, '')}
@@ -176,7 +176,11 @@ const curCard = r => {
   return `<div class="cur"><small>La que tens ara</small><h3>${esc(x.name)}</h3><ul>${specs(r, x).map(t => `<li class="num">${esc(t)}</li>`).join('')}</ul>
     ${bad.map(c => `<p class="why"><span class="tag num ${c.level}">${esc(c.value)}</span> ${esc(c.detail)}</p>`).join('')}
     ${x.est.length ? `<p class="note">Deduït per regla: ${x.est.join(', ')}.</p>` : ''}
-    ${x.none ? '' : `<p class="cp1">${q.eur ? `<b class="num">${q.kind === 'est' ? 'uns ' : q.kind === 'chip' ? 'des de ' : ''}${euro(q.eur, q.kind === 'est' ? 0 : 2)}</b>${q.where ? ` <span>${esc(q.where)}</span>` : ''}` : '<span>Sense preu localitzat</span>'}${ref && /^https:/.test(ref) ? `<a href="${esc(ref)}" target="_blank" rel="noopener">Fitxa</a>` : ''}</p><p class="cp1">Busca-la a ${shopLinks(x.name).slice(0, 3).map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('')}</p>`}</div>`;
+    ${x.none ? '' : `<p class="cp1">${q.eur ? `<b class="num">${q.kind === 'est' ? 'uns ' : q.kind === 'chip' ? 'des de ' : ''}${euro(q.eur, q.kind === 'est' ? 0 : 2)}</b>${q.where ? ` <span>${esc(q.where)}</span>` : ''}` : '<span>Sense preu localitzat</span>'}${ref && /^https:/.test(ref) ? `<a href="${esc(ref)}" target="_blank" rel="noopener">Fitxa</a>` : ''}</p><p class="cp1">Busca-la a ${shopLinks(x.name).slice(0, 3).map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('')}</p>`}${linkBox(r, x)}${x.none ? '' : `<label class="fit" for="have-${r}"><span>Ja la tinc, no cal comprar-la</span><input type="checkbox" class="chk" id="have-${r}" data-buy="${r}:${esc(x.id)}"${state.bought[`${r}:${x.id}`] ? ' checked' : ''}></label>`}</div>`;
+};
+const linkBox = (r, x) => {
+  const L = x.none ? [] : linkRows(r, x);
+  return L.length ? `<details class="hq lnks" id="lk-${r}"${linkBox.on ? ' open' : ''}><summary>Connexions i referència${I('connexions')}</summary><dl>${L.map(([k, v]) => `<dt>${k}</dt><dd class="num">${esc(v)}</dd>`).join('')}</dl>${x.asin ? `<p class="cp1"><a href="https://www.amazon.es/dp/${x.asin}" target="_blank" rel="noopener">Obre-la a Amazon.es</a></p>` : ''}</details>` : '';
 };
 const placePage = k => (k === 'vent' ? ventBlock() + aioBlock() : k === 'disks' ? disksBlock() : k === 'psu' ? psuBlock() : spaceBlock());
 const aioBlock = () =>
@@ -237,6 +241,26 @@ function renderOpts(r) {
         : `<p class="note num cnt">${more || !hid ? `${n} ${all.length === 1 ? 'peça' : 'peces'}` : `${out.length} de ${n}`}${hid ? `. N'amago ${hid}${more ? ' o més' : ''} que no ${hid === 1 ? 'encaixa' : 'encaixen'}` : ''}${fil1 || F.q ? `<button type="button" class="lnk" data-act="nofil" data-v="${r}">Neteja</button>` : ''}</p>`;
   el.innerHTML = `${cpBar(r)}${saidQ(Q, z)}${head}${out.join('')}${more && out.length ? `<button type="button" class="more" data-act="more" data-v="${r}">Mostra'n més</button>` : ''}`;
 }
+
+/* ---- el que no surt a la llista de peces i cal tenir el dia del muntatge ---- */
+function aPart() {
+  const L = [],
+    on = id => P.checks.some(c => c.id === id && c.level !== 'ok'),
+    sd = P.drives.filter(d => kindOf(d.x) !== 'nvme').length,
+    put = (n, why) => state.extras.some(e => e.n === n) || L.push([n, why]);
+  if (on('psuAcc')) put(P.pos.acc[0].toUpperCase() + P.pos.acc.slice(1), 'Per posar la font al lloc que has triat.');
+  if (on('mount')) put(`Kit de muntatge per a ${P.cpu.socket}`, 'Per fixar el dissipador. Pregunta al fabricant.');
+  if (on('cables')) put('Cables extensors', "Els de la font no arriben a tot arreu.");
+  if (on('hub')) put('Repartidor de ventiladors', 'La placa té menys endolls que ventiladors.');
+  if (hasWifi(P.mb) === false) put('Targeta o adaptador Wi-Fi', 'Només si no hi arriba el cable de xarxa: la placa no en porta.');
+  if (sd > 2) put('Cables SATA de dades', `Tens ${sd} discos SATA i les plaques en solen portar dos.`);
+  if (!state.extras.some(e => /windows|linux|sistema/i.test(e.n))) put('Sistema operatiu i llapis USB de 8 GB', "Per instal·lar-lo. Si ja en tens llicència, només cal el llapis.");
+  return L;
+}
+const apartBlock = () => {
+  const L = aPart();
+  return L.length ? `<div id="apart"><h2>Et caldrà a part${I('apart')}</h2>${L.map(([n, w], i) => `<div class="dr"><div><b>${esc(n)}</b><small>${esc(w)}</small></div><div class="db"><button type="button" class="btn" data-act="apadd" data-v="${i}" aria-label="Afegeix al pressupost: ${esc(n)}">Afegeix</button></div></div>`).join('')}</div>` : '';
+};
 
 /* ---- diàlegs ---- */
 const TPL_D = { basic: 'Jocs i feina de cada dia', matx: 'Potent en una caixa petita', workstation: 'Edició, render i IA', gaming: 'Torre per jugar', cube: 'Quadrada i baixa', showcase: 'Vidre i cables amagats', itx: 'Vint litres', sandwich: "D'escriptori, deu litres", silent: 'Gairebé no se sent', broken: 'Per veure com avisa' };
@@ -305,6 +329,16 @@ const ACT_NAV = {
     state.tab = 'parts';
     state.stp = { ...STP0, done: [] };
     ACT.open(v);
+  },
+  // Passa a «Altres despeses», amb l'import per omplir
+  apadd: v => {
+    const q = aPart()[+v];
+    if (!q || state.extras.length >= 20) return;
+    state.extras.push({ n: q[0].slice(0, 60), v: 0 });
+    save();
+    keep(renderBudget);
+    const e = $('x-v' + (state.extras.length - 1));
+    if (e) e.focus();
   },
   showall: v => {
     fil(v).fit = false;
