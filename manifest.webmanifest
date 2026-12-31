@@ -1,0 +1,16 @@
+{
+  "name": "PC Builder 3D",
+  "short_name": "PC Builder",
+  "description": "Munta el teu PC en 3D, amb mides reals, compatibilitat i preu",
+  "lang": "ca",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fbfbfa",
+  "theme_color": "#1f45e0",
+  "icons": [
+    { "src": "icona-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icona-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icona-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
