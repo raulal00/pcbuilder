@@ -22,9 +22,10 @@ La guia completa és dins del programa, a Ajuda.
 |---|---|
 | `index.html` | El programa sencer |
 | `cataleg.json` | Peces i preus que es poden canviar |
+| `codi/` | El codi font, per blocs. Amb `python3 build.py` i `node test.mjs` es refà i es comprova `index.html`; després cal copiar `out/index.html` aquí a dalt |
 | `sw.js`, `manifest.webmanifest`, `icona-*.png` | Permeten instal·lar-lo i obrir-lo sense connexió |
 
 ## Dades i llicències
 
-Part del catàleg ve de [BuildCores OpenDB](https://github.com/buildcores/buildcores-open-db), versió 03ece0b9, filtrada i adaptada, amb llicència [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). L'ús comercial necessita el [permís de BuildCores](https://github.com/buildcores/buildcores-open-db/blob/main/docs/licensing/README.md).
+Part del catàleg ve de [BuildCores OpenDB](https://github.com/buildcores/buildcores-open-db), versió 2b806629, filtrada i adaptada, amb llicència [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). L'ús comercial necessita el [permís de BuildCores](https://github.com/buildcores/buildcores-open-db/blob/main/docs/licensing/README.md).
 Three.js té llicència MIT. La lletra Barlow, OFL.
