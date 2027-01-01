@@ -1,6 +1,6 @@
 # PC Builder 3D · Guia de manteniment
 
-Versió 8.3 · 1/1/2027
+Versió 8.4 · 1/1/2027
 
 Aquesta guia explica com ampliar la base de dades i com tocar el programa sense trencar-lo.
 
@@ -330,6 +330,7 @@ El programa obre projectes de totes les versions anteriors: `sanitize()` omple e
 
 ## 13. Historial
 
+- **8.4** · Panell del darrere real de 56 plaques Gigabyte i MSI més (fitxes del fabricant, a `rear.js`). Redibuixades amb foto la Corsair FRAME 4000D (forat en Y, franja de reixa i ports a baix), MSI Velox 300R i Sekira 500X i Jonsbo D31. Les Corsair 2500D i 6500D tornen a tenir el davant de reixa. Ventiladors oficials de la FRAME 4000D, la sèrie 2500 i la Velox 300R.
 - **8.3** · Plaques base: antenes només si la placa porta Wi-Fi, ports del darrere amb el tipus i el nombre de la fitxa (`eines/darrere.py` els llegeix d'OpenDB; `REAR_HAND`, a `rear.js`, per als mirats a mà), ranures PCIe i connectors SATA reals. Si la fitxa no els compta, es dibuixen els habituals i ho diu. 28 plaques ASRock que sortien amb Wi-Fi sense portar-ne, corregides. Gràfiques amb les seves sortides HDMI i DisplayPort. Jonsbo, NZXT, Corsair i MSI redibuixades amb fotos oficials: cantells trencats (`plan`), forat en Y de Corsair (`tri`), potes de NZXT (`legs`).
 - **8.2** · Les DeepCool i les Lian Li, redibuixades amb les fotos oficials: zones foradades i llises, ports un per un al seu lloc, marc imprès al vidre, franges de baix de reixa, terra foradat i darrere. Corregits els ventiladors de les O11 Vision (no en porta al sostre), O11 Dynamic Mini V2 i CG530 4F. Les ranures del darrere ja no es tallen malament amb plaques mATX.
 - **8.1** · Nou caixes noves de les més venudes a Espanya entre 40 i 100 €: Tempest Umbra, Garrison, Mirage, Rampart i Lumina, Forgeon Mithril i MSI MAG Forge M100R, 100R i 320R Airflow, amb preu, ventiladors de sèrie i davant propis. Corregides amb la fitxa del fabricant les Lian Li Vector V100 i Lancool 216 i 217, la NZXT H5 Flow (2024) i les MSI Forge 112R, PANO 110R i PANO M100R. Filtre de preu «De 40 a 100 €».
@@ -393,7 +394,7 @@ En obrir-se, i cada hora si queda obert, el programa busca novetats. Fa servir l
 { "format": 1,
   "versio": "2027.1.15",
   "dataPreus": "15/1/2027",
-  "programa": { "versio": "8.3", "url": "" },
+  "programa": { "versio": "8.4", "url": "" },
   "peces": [ { "tipus": "mobo", "nom": "MSI PRO B850M-A WIFI", "ff": "mATX", "socket": "AM5",
                "ddr": 5, "slots": 4, "m2s": "54", "sata": 4, "preu": 139.9, "botiga": "PcComponentes",
                "font": "https://…" } ],

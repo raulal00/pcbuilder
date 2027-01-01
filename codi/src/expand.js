@@ -27,6 +27,8 @@ const CASE_REF = [
 // Caixes importades amb la fitxa del fabricant llegida a mà: passa davant del que es dedueix. [patró, camps, font]
 const LL = s => ['Lian Li: fitxa', `https://lian-li.com/product/${s}/`], MSI_R = s => ['MSI: fitxa', `https://www.msi.com/PC-Case/${s}/Specification`];
 const CASE_FIX = (() => {
+  const CO_F = ['Corsair: guia de la sèrie FRAME 4000D', 'https://www.corsair.com/eu/et/explorer/diy-builder/cases/frame-4000d-series-everything-you-need-to-know/'], CO_25 = ['Corsair: guia de la sèrie 2500', 'https://www.corsair.com/eu/en/explorer/diy-builder/cases/corsair-2500-series-cases-everything-you-need-to-know/'];
+  const frame = () => ({ maxGpu:430, maxCool:170, psuMax:220, botY:'shroud', fans:{ front:3, rear:1, top:3, bottom:2, side:3 }, vent:{ front:{ 120:3, 140:2, 200:2 }, side:{ 120:3, 140:2 }, top:{ 120:3, 140:2, 160:2 }, rear:{ 120:1, 140:1 }, bottom:{ 120:2 } }, rad:{ top:[240,280,360], front:[240,280,360], side:[240,280,360] }, bays:{ big:2, small:4 } });
   const t = { 120:3, 140:2 }, r = [1,120,'argb12'], a3 = [3,120,'argb12'], v100 = (m, inc) => ({ maxGpu:m ? 415 : 420, maxCool:m ? 163 : 178, psuMax:m ? 200 : 220, botY:'shroud', fans:{ front:0, rear:1, top:3, bottom:2, side:3 }, vent:{ side:{ 120:3 }, top:t, rear:m ? { 120:1 } : { 120:1, 140:1 }, bottom:{ 120:2 } }, rad:{ top:m ? [240,360] : [240,280,360] }, bays:{ big:1, small:m ? 2 : 1 }, ...(inc ? { inc:{ side:a3, rear:r } } : null) });
   return [
     [/Vector V100$/, v100(0, 0), LL('vector-v100')], [/Vector V100R$/, v100(0, 1), LL('vector-v100')],
@@ -41,10 +43,16 @@ const CASE_FIX = (() => {
     [/NZXT H5 Flow \(2024\)$/, { maxGpu:410, maxCool:170, psuMax:200, botY:'shroud', fans:{ front:3, rear:1, top:2, bottom:2, side:0 }, vent:{ front:t, top:{ 120:2, 140:2 }, rear:{ 120:1 }, bottom:{ 120:2 } }, inc:{ front:[1,120,'f120q'], rear:[1,120,'f120q'] }, rad:{ top:[240], front:[240,280,360] }, bays:{ big:1, small:2 } }, ['NZXT: fitxa de la H5 Flow', 'https://nzxt.com/products/h5-flow']],
     [/Forge 112R$/, { maxGpu:330, maxCool:160, psuMax:200, fans:{ front:3, rear:1, top:2, bottom:0, side:0 }, vent:{ front:t, top:{ 120:2, 140:2 }, rear:{ 120:1 } }, inc:{ front:a3, rear:r }, rad:{ top:[240], front:[240] }, bays:{ big:2, small:3 } }, MSI_R('MAG-FORGE-112R')],
     [/PANO 110R PZ$/, { maxGpu:400, maxCool:160, psuMax:200, botY:'shroud', fans:{ front:0, rear:1, top:3, bottom:3, side:3 }, vent:{ side:t, top:t, rear:{ 120:1 }, bottom:{ 120:3 } }, inc:{ side:a3, rear:r }, rad:{ top:[240,280,360] }, bays:{ big:4, small:2 } }, MSI_R('MAG-PANO-110R-PZ')],
+    [/Frame 4000D( Vault Series)?( Modular)?$/, frame(), CO_F], [/Frame 4000D RS Modular$/, { ...frame(), inc:{ front:[3,120,'rs12'] } }, CO_F],
+    [/Corsair 2500D Airflow$/, { maxGpu:400, maxCool:180, fans:{ front:2, rear:1, top:3, bottom:3, side:2 }, vent:{ front:{ 120:2, 140:2 }, side:{ 120:2 }, top:{ 120:3, 140:3 }, bottom:{ 120:3, 140:3 }, rear:{ 120:1 } }, rad:{ top:[240,280,360], side:[240] } }, CO_25],
+    [/Corsair 2500X$/, { fans:{ front:0, rear:1, top:3, bottom:3, side:2 }, vent:{ side:{ 120:2 }, top:{ 120:3, 140:3 }, bottom:{ 120:3, 140:3 }, rear:{ 120:1 } }, rad:{ top:[240,280,360], side:[240] } }, CO_25],
+    [/Velox 300R Airflow PZ$/, { maxGpu:400, maxCool:165, psuMax:200, botY:'shroud', fans:{ front:3, rear:1, top:3, bottom:2, side:3 }, vent:{ front:{ 120:3, 140:3, 160:2 }, side:{ 120:3 }, top:{ 120:3, 140:3 }, rear:{ 120:1 }, bottom:{ 120:2 } }, inc:{ front:[2,160,'ms16'], rear:[1,120,'ms12'] }, rad:{ top:[240,280,360], front:[240,280,360], side:[240,360] } }, MSI_R('MPG-VELOX-300R-AIRFLOW-PZ')],
     [/PANO M100R PZ$/, { maxGpu:390, maxCool:175, psuMax:200, botY:'shroud', fans:{ front:0, rear:1, top:3, bottom:2, side:3 }, vent:{ side:{ 120:3 }, top:t, rear:{ 120:1, 140:1 }, bottom:{ 120:2 } }, inc:{ side:a3, rear:r }, rad:{ top:[240,360] }, bays:{ big:1, small:1 } }, MSI_R('MAG-PANO-M100R-PZ')]
   ];
 })();
 const fixCase = x => { const f = CASE_FIX.find(f => f[0].test(x.name)); if (!f) return x; const { psuMax, ...d } = f[1]; Object.assign(x, d, { ...(d.maxGpu ? { gpuFrontRad:Math.min(d.maxGpu - 27, x.L - 83), fanX:Math.min(0, x.L - 58 - d.maxGpu), softPsu:false } : null), psuRef:f[2], est:['la posició exacta de la placa i la font', ...(d.inc ? ['el cabal dels ventiladors de sèrie'] : [])] }); PSU_POS[x.id].forEach(q => { if (psuMax && q.max.ATX) q.max.ATX = psuMax; }); return x; };
+STOCK.rs12 = { id:'rs12', name:'Corsair RS120 de sèrie', S:120, th:25, cfm:72.8, mm:4.15, db:36, color:0x1c1d20, stock:true };
+Object.assign(STOCK, Object.fromEntries([['ms16','MSI de doble aspa de 160 mm de sèrie',160,25,85],['ms12','MSI de doble aspa de 120 mm de sèrie',120,25,55]].map(([id, name, S, th, cfm]) => [id, { id, name, S, th, cfm, mm:1.6, db:28, color:0x1c1d20, stock:true }])));
 Object.assign(STOCK, Object.fromEntries([['ll16',160,30,92],['ll17',170,30,104],['ll14',140,25,68],['ll12',120,25,50]].map(([id, S, th, cfm]) => [id, { id, name:`Lian Li de ${S} mm de sèrie`, S, th, cfm, mm:1.4, db:27, color:0x1c1d20, stock:true }])));
 const MK = {
   // kind 1: font sota el carenat · kind 2: font a la cambra posterior

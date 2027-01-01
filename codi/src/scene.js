@@ -184,7 +184,22 @@ function createScene(canvas, labelsEl, hooks) {
     for (let i = 0; i < 6; i++) x.lineTo(a + r * Math.sin((i * Math.PI) / 3), b + r * Math.cos((i * Math.PI) / 3));
     x.fill();
   };
-  const PITCH = { mesh: [7, 7], sq: [8.6, 8.6], sqb: [11, 11], fine: [3.6, 3.6], hex: [9.5, 19], dot: [13, 13], sqs: [4.2, 4.2], brick: [24, 7], tri: [19.05, 11] }; // mida real de la rajola, en mm
+  // Forats en forma de Y que encaixen entre ells (Corsair FRAME i 3500X). Rajola de 20 × 34,6
+  const ypsilon = x => {
+    x.scale(128 / 20, 220 / 34.6);
+    x.strokeStyle = '#000';
+    x.lineWidth = 4.1;
+    x.lineCap = 'round';
+    for (const [a, b] of [[0, 0], [20, 0], [0, 34.6], [20, 34.6], [10, 17.3]])
+      for (const k of [-90, 30, 150]) {
+        const r = (k * Math.PI) / 180;
+        x.beginPath();
+        x.moveTo(a, b);
+        x.lineTo(a + 7 * Math.cos(r), b - 7 * Math.sin(r));
+        x.stroke();
+      }
+  };
+  const PITCH = { mesh: [7, 7], sq: [8.6, 8.6], sqb: [11, 11], fine: [3.6, 3.6], hex: [9.5, 19], dot: [13, 13], sqs: [4.2, 4.2], brick: [24, 7], tri: [19.05, 11], yy: [20, 34.6], yys: [8.4, 14.5] }; // mida real de la rajola, en mm
   const TEX = {
     sqs: holes(64, 64, x => x.fillRect(10, 10, 44, 44)),
     tri: holes(128, 64, x => {
@@ -201,6 +216,8 @@ function createScene(canvas, labelsEl, hooks) {
           x.fill();
         }
     }),
+    yy: holes(128, 220, x => ypsilon(x)),
+    yys: holes(128, 220, x => ypsilon(x)),
     brick: holes(128, 32, x => x.fillRect(6, 5, 116, 22)),
     sq: holes(64, 64, x => x.fillRect(8, 8, 48, 48)),
     sqb: holes(64, 64, x => x.fillRect(10, 10, 44, 44)),
@@ -994,7 +1011,7 @@ function createScene(canvas, labelsEl, hooks) {
           put(part.front, g, frame, L - 1, 0, W - 1);
         });
       } else if (LF.bord) [[H - 7 - LF.bord, LF.bord], [y0 + 7, LF.bord]].forEach(([y, h]) => box(part.front, L - 0.9, y, cz + 2, 0.5, h, W - 3 - cz, ink));
-    } else if (['mesh', 'sq', 'sqb', 'sqs', 'fine', 'hex', 'dot', 'tri'].includes(F.m)) {
+    } else if (['mesh', 'sq', 'sqb', 'sqs', 'fine', 'hex', 'dot', 'tri', 'yy', 'yys'].includes(F.m)) {
       const b = F.b ?? 9,
         y1 = y0 + b + bar,
         h = H - b - y1,
@@ -1021,15 +1038,6 @@ function createScene(canvas, labelsEl, hooks) {
       if (!cz) box(part.front, xf, y1, 0, fd - 1, h, bs, trim);
       box(part.front, xf, y1, W - bs, fd - 1, h, bs, trim);
       if (F.slot) [F.slot[0], W - F.slot[1]].forEach(z => box(part.front, L - 1.6, y0 + 8 + (F.slot[2] || 0), z, 1, H - y0 - 16 - (F.slot[2] || 0), F.slot[1] - F.slot[0], ink)); // entrades d'aire enfonsades a banda i banda
-      (F.line || []).slice(1).forEach(([u, v], i) => {
-        // Línia de llum al davant
-        const [u0, v0] = F.line[i],
-          a = [W - u0 * W, y0 + v0 * (H - y0)],
-          e = [W - u * W, y0 + v * (H - y0)],
-          m = box(part.front, 0, 0, 0, 1.4, Math.hypot(e[0] - a[0], e[1] - a[1]), 4, ledMat());
-        m.position.set(L + 1.2, (a[1] + e[1]) / 2, (a[0] + e[0]) / 2);
-        m.rotation.x = Math.atan2(e[0] - a[0], e[1] - a[1]);
-      });
       (F.fold || []).forEach(([[u0, v0], [u1, v1]]) => {
         // Plec de la reixa
         const a = [W - u0 * W, y0 + v0 * (H - y0)],
@@ -1085,6 +1093,15 @@ function createScene(canvas, labelsEl, hooks) {
       [0, W - 4].forEach(z => box(part.front, xf, y0, z, fd - 7, H - y0, 4, steel));
       [y0, H - 5].forEach(y => box(part.front, xf, y, 4, fd - 7, 5, W - 8, steel));
     }
+    (F.line || []).slice(1).forEach(([u, v], i) => {
+      // Línia de llum al davant
+      const [u0, v0] = F.line[i],
+        a = [W - u0 * W, y0 + v0 * (H - y0)],
+        e = [W - u * W, y0 + v * (H - y0)],
+        m = box(part.front, 0, 0, 0, 1.4, Math.hypot(e[0] - a[0], e[1] - a[1]), 4, ledMat());
+      m.position.set(L + 1.2, (a[1] + e[1]) / 2, (a[0] + e[0]) / 2);
+      m.rotation.x = Math.atan2(e[0] - a[0], e[1] - a[1]);
+    });
     const IO = K0.io || 'top';
     if (K0.foot) rbox(part.front, L - 50, 1, W - K0.foot[1], 48, y0, K0.foot[1] - K0.foot[0], 3, mat(0x17181b, { rough: 0.5, metal: 0.4 }), 'x');
     if (IO.list) portsAt(IO);

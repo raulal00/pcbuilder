@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const KEY = 'pcbuilder3d.v2',
-    VERSION = '8.3';
+    VERSION = '8.4';
   const MANUAL = /*MANUAL*/; // guia de manteniment, també dins del ZIP del projecte
   // Botó (i): obre l'explicació INFO[k]
   const I = k => `<button type="button" class="i" data-act="info" data-v="${k}" aria-label="Què és: ${INFO[k] ? INFO[k][0] : k}">i</button>`;
