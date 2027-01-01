@@ -1,6 +1,6 @@
 # PC Builder 3D · Guia de manteniment
 
-Versió 8.0 · 1/1/2027
+Versió 8.1 · 1/1/2027
 
 Aquesta guia explica com ampliar la base de dades i com tocar el programa sense trencar-lo.
 
@@ -170,6 +170,8 @@ Per refer tota la base des d'una versió nova de BuildCores OpenDB: clona'n el r
 
 **On va la font a les caixes importades.** OpenDB no ho diu: es dedueix de la mida i la caixa surt amb «Per confirmar». Si en confirmes una, afegeix-la a `CASE_REF` (`src/expand.js`) amb l'adreça d'on ho has tret. Si no segueix la regla, afegeix-la també a `esp` (`eines/importa.py`) amb el seu `kind`; si cap `kind` no hi encaixa, exclou-la a la línia «disposició» o fes-la a mà a `compact.js`.
 
+**Corregir una caixa importada.** Si tens la fitxa del fabricant, afegeix una línia a `CASE_FIX` (`src/expand.js`) amb els camps que canvien: límits, `vent`, `inc`, `rad` i `bays`. Les caixes populars fetes a mà són a `src/populars.js`.
+
 **Connexions i referències.** Cada línia acaba amb quatre columnes: `connexions|referència|ASIN|EAN en base 36`. Les connexions són lletres amb un valor, separades per `;` (la llista és a `links.js`). Si la fitxa no dona una dada, queda buida i no es comprova. Les referències que surten en més d'una fitxa es descarten. Per a les peces revisades a mà, `src/revisades.json` diu a quina fitxa d'OpenDB corresponen.
 
 ### 5.2 Peces revisades a mà: `CATALOG`, a `core.js`
@@ -311,7 +313,7 @@ El programa obre projectes de totes les versions anteriors: `sanitize()` omple e
 ## 11. Què es pot millorar
 
 - Preus en directe de les botigues grans: caldria un accés obert. Ara surten del `cataleg.json` i del full enllaçat.
-- Més caixes amb posicions confirmades al manual. Ara n'hi ha 28; les altres 412 es dedueixen de les mides.
+- Més caixes amb posicions confirmades al manual. La resta es dedueixen de les mides.
 - Mides del connector i del radi de gir del cable per a cada gràfica.
 - Contrastar el model tèrmic amb mesures reals de tres o quatre muntatges.
 
@@ -320,13 +322,14 @@ El programa obre projectes de totes les versions anteriors: `sanitize()` omple e
 ## 12. Dades i llicències
 
 - `db.js` ve de **BuildCores OpenDB** (https://github.com/buildcores/buildcores-open-db), versió 2b806629, amb llicència **CC BY-NC-SA 4.0**: cal citar-ne l'origen, no es pot fer servir amb finalitat comercial i les modificacions han de mantenir la mateixa llicència.
-- Els preus es van veure el 29 i el 30/12/2026 a PCComTracker, TechPriceIndex i Gigacomponentes.
+- Els preus es van veure entre el 29/12/2026 i l'1/1/2027 a PCComTracker, TechPriceIndex, Gigacomponentes i PcComponentes.
 - Three.js i Acorn tenen llicència MIT i la lletra Barlow, OFL.
 
 ---
 
 ## 13. Historial
 
+- **8.1** · Nou caixes noves de les més venudes a Espanya entre 40 i 100 €: Tempest Umbra, Garrison, Mirage, Rampart i Lumina, Forgeon Mithril i MSI MAG Forge M100R, 100R i 320R Airflow, amb preu, ventiladors de sèrie i davant propis. Corregides amb la fitxa del fabricant les Lian Li Vector V100 i Lancool 216 i 217, la NZXT H5 Flow (2024) i les MSI Forge 112R, PANO 110R i PANO M100R. Filtre de preu «De 40 a 100 €».
 - **8.0** · Es pot tocar cada peça al 3D, també el processador i cada ventilador, i canviar-la o treure-la des d'una finestreta. «MODS no verificats»: ventiladors i font moguts o amb altres mides, amb els xocs calculats. Caixes dibuixades amb els seus panells, reixes, ports i peus. Textos repassats en els dos idiomes.
 - **7.2** · Revisió de la posició de la font i de les plaques de totes les caixes. Corregides la CH160 PLUS (segons el manual), les Lancool 207, les HS01 i HS02 i la Torrent Compact. Recuperat «Mini» al nom de les caixes que el porten. Retirades les que tenen una disposició que no s'ha pogut confirmar. Les posicions deduïdes surten marcades «Per confirmar».
 - **7.1** · Comprova els cables de la font, la memòria màxima, els endolls de ventilador i el USB-C del davant. Fitxa de connexions amb referència i EAN, que també es poden buscar i casen la llista de preus. Llista «Et caldrà a part» i «Ja la tinc».
@@ -387,7 +390,7 @@ En obrir-se, i cada hora si queda obert, el programa busca novetats. Fa servir l
 { "format": 1,
   "versio": "2027.1.15",
   "dataPreus": "15/1/2027",
-  "programa": { "versio": "8.0", "url": "" },
+  "programa": { "versio": "8.1", "url": "" },
   "peces": [ { "tipus": "mobo", "nom": "MSI PRO B850M-A WIFI", "ff": "mATX", "socket": "AM5",
                "ddr": 5, "slots": 4, "m2s": "54", "sata": 4, "preu": 139.9, "botiga": "PcComponentes",
                "font": "https://…" } ],

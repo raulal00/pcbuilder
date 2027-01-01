@@ -1,8 +1,8 @@
 {
 "format": 1,
-"versio": "2027.01.01.2",
-"dataPreus": "29-30/12/2026",
-"programa": { "versio": "8.0", "url": "" },
+"versio": "2027.01.01.3",
+"dataPreus": "29/12/2026 - 1/1/2027",
+"programa": { "versio": "8.1", "url": "" },
 "botiga": { "nom": "", "info": "", "web": "", "preus": "", "peces": "" },
 "peces": [
 {"tipus": "mobo", "id": "o-msi-b850m-mag-mortar-wifi", "nom": "MSI MAG B850M Mortar WIFI", "marca": "MSI", "ff": "mATX", "socket": "AM5", "ddr": 5, "slots": 4, "m2s": "554", "sata": 4, "font": "https://www.msi.com/Motherboard/MAG-B850M-MORTAR-WIFI/Specification"},

@@ -288,7 +288,7 @@ function bestVent(s, wl, amb) {
   const opt = ks.map(k => {
     const o = [[k, 0, 120]];
     for (const S of Object.keys(c.vent[k]).map(Number)) {
-      if (S === 180 && !(c.inc && c.inc[k] && c.inc[k][1] === 180)) continue;
+      if (S > 140 && !(c.inc && c.inc[k] && c.inc[k][1] === S)) continue;
       const n = ventFit(base, k, S);
       if (n) {
         o.push([k, n, S]);

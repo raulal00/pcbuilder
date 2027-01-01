@@ -110,6 +110,7 @@ Object.assign(VENT, {
   q58:{ vent:{ top:{ 120:2, 140:2 }, bottom:{ 120:1 } } },
   ridge:{ vent:{ left:{ 120:2, 140:2 } }, inc:{ left:[2,140,'aspect14'] }, leftY:'gpu', leftNote:'Van sobre la gràfica, al panell lateral. Amb ells, el gruix màxim de la gràfica baixa de 82 a 57 mm. El sostre admet tres ventiladors de 80 mm, que aquí no es calculen.' }
 });
+/*POPULARS*/
 // Discos que admeten les caixes que ja hi eren. A la North, els de 3,5" van a les safates de sota el carenat
 {
   const B = { north:p => ({ big:p.trays, small:2, trays:true }), northxl:p => ({ big:p.trays, small:2, trays:true }), torrent:{ big:2, small:4 }, c3500x:{ big:2, small:2 }, o11evo:{ big:2, small:4 }, ap201:{ big:1, small:3 }, a3:{ big:1, small:3 }, ch260:{ big:1, small:0, note:'Un sol suport, darrere la placa: un disc de 3,5" o un de 2,5".' }, nr200p:{ big:2, small:2, note:'Els de 3,5" van al terra i al davant, i treuen lloc a ventiladors.' } };
@@ -117,7 +118,7 @@ Object.assign(VENT, {
 }
 // Ordre del catàleg: primer les baixes d'estil CH260, després la resta de compactes i les torres
 {
-  const first = ['ch260','ch160p','d33','xtm3','d32pro','z20','a3','ap201','d31','d34','h3flow','q300l2','popmini'], at = c => { const i = first.indexOf(c.id); return i >= 0 ? i : c.ff === 'ITX' ? 50 : 99; };
+  const first = ['ch260','ch160p','d33','xtm3','d32pro','z20','a3','ap201','d31','d34','h3flow','q300l2','popmini','rampart','lumina','forgem100r'], pop = ['umbra','garrison','mirage','mithril','forge320r','forge100r','c3500x'], at = c => { const i = first.indexOf(c.id), j = pop.indexOf(c.id); return i >= 0 ? i : j >= 0 ? 30 + j : c.ff === 'ITX' ? 50 : 99; };
   CATALOG.case.sort((a, b) => at(a) - at(b));
 }
 const caseStyle = c => c.riser ? 'sff' : c.ff === 'ITX' ? 'itx' : c.ff === 'mATX' && c.H <= 402 && c.L*c.W*c.H < 43e6 ? 'low' : 'tower';

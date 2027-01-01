@@ -1,6 +1,6 @@
 # PC Builder 3D · Guía de mantenimiento
 
-Versión 8.0 · 1/1/2027
+Versión 8.1 · 1/1/2027
 
 Esta guía explica cómo ampliar la base de datos y cómo tocar el programa sin romperlo.
 
@@ -170,6 +170,8 @@ Para rehacer toda la base desde una versión nueva de BuildCores OpenDB: clona s
 
 **Dónde va la fuente en las cajas importadas.** OpenDB no lo dice: se deduce del tamaño y la caja sale con «Por confirmar». Si confirmas una, añádela a `CASE_REF` (`src/expand.js`) con la dirección de donde lo has sacado. Si no sigue la regla, añádela también a `esp` (`eines/importa.py`) con su `kind`; si ningún `kind` encaja, exclúyela en la línea «disposició» o hazla a mano en `compact.js`.
 
+**Corregir una caja importada.** Si tienes la ficha del fabricante, añade una línea a `CASE_FIX` (`src/expand.js`) con los campos que cambian: límites, `vent`, `inc`, `rad` y `bays`. Las cajas populares hechas a mano están en `src/populars.js`.
+
 **Conexiones y referencias.** Cada línea acaba con cuatro columnas: `conexiones|referencia|ASIN|EAN en base 36`. Las conexiones son letras con un valor, separadas por `;` (la lista está en `links.js`). Si la ficha no da un dato, queda vacío y no se comprueba. Las referencias que salen en más de una ficha se descartan. Para las piezas revisadas a mano, `src/revisades.json` dice a qué ficha de OpenDB corresponden.
 
 ### 5.2 Piezas revisadas a mano: `CATALOG`, en `core.js`
@@ -311,7 +313,7 @@ El programa abre proyectos de todas las versiones anteriores: `sanitize()` relle
 ## 11. Qué se puede mejorar
 
 - Precios en directo de las tiendas grandes: haría falta un acceso abierto. Ahora salen del `cataleg.json` y de la hoja enlazada.
-- Más cajas con posiciones confirmadas en el manual. Ahora hay 28; las otras 412 se deducen de las medidas.
+- Más cajas con posiciones confirmadas en el manual. El resto se deducen de las medidas.
 - Medidas del conector y del radio de giro del cable para cada gráfica.
 - Contrastar el modelo térmico con medidas reales de tres o cuatro montajes.
 
@@ -320,13 +322,14 @@ El programa abre proyectos de todas las versiones anteriores: `sanitize()` relle
 ## 12. Datos y licencias
 
 - `db.js` viene de **BuildCores OpenDB** (https://github.com/buildcores/buildcores-open-db), versión 2b806629, con licencia **CC BY-NC-SA 4.0**: hay que citar su origen, no se puede usar con finalidad comercial y las modificaciones deben mantener la misma licencia.
-- Los precios se vieron el 29 y el 30/12/2026 en PCComTracker, TechPriceIndex y Gigacomponentes.
+- Los precios se vieron entre el 29/12/2026 y el 1/1/2027 en PCComTracker, TechPriceIndex, Gigacomponentes y PcComponentes.
 - Three.js y Acorn tienen licencia MIT y la letra Barlow, OFL.
 
 ---
 
 ## 13. Historial
 
+- **8.1** · Nueve cajas nuevas de las más vendidas en España entre 40 y 100 €: Tempest Umbra, Garrison, Mirage, Rampart y Lumina, Forgeon Mithril y MSI MAG Forge M100R, 100R y 320R Airflow, con precio, ventiladores de serie y frontal propios. Corregidas con la ficha del fabricante las Lian Li Vector V100 y Lancool 216 y 217, la NZXT H5 Flow (2024) y las MSI Forge 112R, PANO 110R y PANO M100R. Filtro de precio «De 40 a 100 €».
 - **8.0** · Se puede tocar cada pieza en el 3D, también el procesador y cada ventilador, y cambiarla o quitarla desde una ventanita. «MODS no verificados»: ventiladores y fuente movidos o con otras medidas, con los choques calculados. Cajas dibujadas con sus paneles, rejillas, puertos y pies. Textos repasados en los dos idiomas.
 - **7.2** · Revisión de la posición de la fuente y de las placas de todas las cajas. Corregidas la CH160 PLUS (según el manual), las Lancool 207, las HS01 y HS02 y la Torrent Compact. Recuperado «Mini» en el nombre de las cajas que lo llevan. Retiradas las que tienen una disposición que no se ha podido confirmar. Las posiciones deducidas salen marcadas «Por confirmar».
 - **7.1** · Comprueba los cables de la fuente, la memoria máxima, los conectores de ventilador y el USB-C del frontal. Ficha de conexiones con referencia y EAN, que también se pueden buscar y emparejan la lista de precios. Lista «Necesitarás aparte» y «Ya la tengo».
@@ -387,7 +390,7 @@ Al abrirse, y cada hora si queda abierto, el programa busca novedades. Usa la ú
 { "format": 1,
   "versio": "2027.1.15",
   "dataPreus": "15/1/2027",
-  "programa": { "versio": "8.0", "url": "" },
+  "programa": { "versio": "8.1", "url": "" },
   "peces": [ { "tipus": "mobo", "nom": "MSI PRO B850M-A WIFI", "ff": "mATX", "socket": "AM5",
                "ddr": 5, "slots": 4, "m2s": "54", "sata": 4, "preu": 139.9, "botiga": "PcComponentes",
                "font": "https://…" } ],

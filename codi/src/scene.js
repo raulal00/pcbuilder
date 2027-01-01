@@ -798,8 +798,8 @@ function createScene(canvas, labelsEl, hooks) {
       box(part.front, xf, y0, W - 6, fd - 3, H - y0, 6, steel);
     } else if (F.m === 'glass') {
       const cz = F.col ? W * F.col : 0;
-      glassPane(part.front, L - 5, y0 + 6, cz + 2, 4, H - y0 - 12, W - 3 - cz, st);
-      box(part.front, xf, y0, 1, fd, 7, W - 2, steel);
+      glassPane(part.front, L - 5, y0 + 6 + bar, cz + 2, 4, H - y0 - 12 - bar, W - 3 - cz, st);
+      box(part.front, xf, y0, 1, fd, 7 + bar, W - 2, steel);
       box(part.front, xf, H - 7, 1, fd, 7, W - 2, steel);
       box(part.front, xf, y0, 0, fd - 1, H - y0, 2, steel);
       if (cz) {
@@ -811,12 +811,27 @@ function createScene(canvas, labelsEl, hooks) {
       const b = F.b ?? 9,
         y1 = y0 + b + bar,
         h = H - b - y1,
-        w = W - 2 * b;
-      meshPlate(part.front, w, h, perf(F.m), L - 2, y1 + h / 2, W / 2, 'x');
-      box(part.front, xf, y0, 0, fd - 1, b + bar, W, steel);
-      box(part.front, xf, H - b, 0, fd - 1, b, W, steel);
-      box(part.front, xf, y1, 0, fd - 1, h, b, steel);
-      box(part.front, xf, y1, W - b, fd - 1, h, b, steel);
+        cz = F.col ? W * F.col : 0, // columna llisa, al costat contrari del vidre
+        w = W - 2 * b - (cz ? cz - b : 0),
+        mz = cz ? cz : b;
+      meshPlate(part.front, w, h, perf(F.m), L - 2, y1 + h / 2, mz + w / 2, 'x');
+      if (cz) {
+        rbox(part.front, xf, y0 + 2, 0, fd - 2, H - y0 - 4, cz - 3, 3, steel, 'x');
+        box(part.front, L - 5, y0, cz - 3, 2, H - y0, 3, ink);
+      }
+      (F.cut || []).forEach(q => {
+        const s = new T3.Shape();
+        q.forEach(([u, v], i) => s[i ? 'lineTo' : 'moveTo'](u * (W - 2), y0 + v * (H - y0)));
+        s.closePath();
+        const g = new T3.ExtrudeGeometry(s, { depth: 3, bevelEnabled: true, bevelSize: 0.6, bevelThickness: 0.6, bevelSegments: 1 });
+        g.rotateY(Math.PI / 2); // (u cap a −Z, v amunt)
+        put(part.front, g, steel, L - 2.5, 0, W - 1);
+      });
+      const trim = F.trim ? mat(0xb0bdc9, { map: TEX.wood, rough: 0.6, metal: 0 }) : steel;
+      box(part.front, xf, y0, 0, fd - 1, b + bar, W, trim);
+      box(part.front, xf, H - b, 0, fd - 1, b, W, trim);
+      if (!cz) box(part.front, xf, y1, 0, fd - 1, h, b, trim);
+      box(part.front, xf, y1, W - b, fd - 1, h, b, trim);
       if (bar) box(part.front, L - 1.4, y0 + b + bar - 1, 2, 1, 1.4, W - 4, ink);
       if (F.split) {
         box(part.front, xf + 4, y1 + h * F.split - 2.5, 1, fd - 5, 5, W - 2, steel);
@@ -857,7 +872,7 @@ function createScene(canvas, labelsEl, hooks) {
     const IO = K0.io || 'top';
     if (IO === 'bar') ports(part.front, L + (F.m === 'facet' ? -2.4 : 0.6), y0 + (bar || 22) / 2 + 2, W / 2 + 32, 'z', 'x', 16);
     if (IO === 'side') ports(part.front, L - 0.8, y0 + (H - y0) * 0.36, 16, 'y', 'x', 15);
-    if (IO === 'col') ports(part.front, L - 0.6, y0 + (H - y0) * 0.36, (W * F.col) / 2, 'y', 'x', 15);
+    if (IO === 'col') ports(part.front, L - (F.m === 'glass' ? 0.6 : 1.6), y0 + (H - y0) * (F.m === 'glass' ? 0.36 : 0.9), (W * F.col) / 2, 'y', 'x', F.m === 'glass' ? 15 : 20);
     // Sostre
     const tw = xf - 24,
       tz = W - 28;

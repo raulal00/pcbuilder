@@ -319,7 +319,7 @@ function fanHit(p, b) {
 }
 // Quants ventiladors d'una mida caben de veritat en una posició, amb el muntatge actual
 function ventFit(p, k, S) {
-  const max = (p.c.vent[k] || {})[S] || 0; if (blockedPos(p) === k) return 0; const q = { ...p, fans:p.fans.filter(f => f.part !== k) }, inc = p.stock && p.c.inc && p.c.inc[k] && p.c.inc[k][1] === S ? p.c.inc[k] : null, T = S === 140 ? p.f14.th : S === 120 ? p.f.th : S === 180 ? 38 : 25;
+  const max = (p.c.vent[k] || {})[S] || 0; if (blockedPos(p) === k) return 0; const q = { ...p, fans:p.fans.filter(f => f.part !== k) }, inc = p.stock && p.c.inc && p.c.inc[k] && p.c.inc[k][1] === S ? p.c.inc[k] : null, T = S === 140 ? p.f14.th : S === 120 ? p.f.th : S === 180 ? 38 : S > 140 ? 30 : 25;
   let n = 0; for (let i = 0; i < max; i++) if (!fanHit(q, fanBox(p, k, i, max, S, inc && n < inc[0] ? STOCK[inc[2]].th : T, DEF_DIR[k]))) n++;
   return k === 'top' ? Math.min(n, p.lim.fans ?? 9) : n;
 }

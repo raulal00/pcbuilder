@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const KEY = 'pcbuilder3d.v2',
-    VERSION = '8.0';
+    VERSION = '8.1';
   const MANUAL = /*MANUAL*/; // guia de manteniment, també dins del ZIP del projecte
   // Botó (i): obre l'explicació INFO[k]
   const I = k => `<button type="button" class="i" data-act="info" data-v="${k}" aria-label="Què és: ${INFO[k] ? INFO[k][0] : k}">i</button>`;
@@ -440,10 +440,16 @@
   // Última cerca de cada tipus, per dir què s'ha entès
   const LASTQ = {};
   const PRICE_F = { 50: 'Fins a 50 €', 100: 'Fins a 100 €', 200: 'Fins a 200 €', 400: 'Fins a 400 €', 800: 'Fins a 800 €', 1500: 'Fins a 1.500 €' };
+  // «40-100» és un interval; un número sol, el màxim
+  const inPrice = (p, e) => {
+    if (!p) return true;
+    const [a, b] = p.includes('-') ? p.split('-').map(Number) : [0.01, +p];
+    return e >= a && e <= b;
+  };
   function matches(r) {
     const F = fil(r),
       pool = CATALOG[r].filter(
-        x => (!F.b || x.b === F.b) && FACET[r].every(([, , t], i) => !F.f[i] || t(x, F.f[i])) && (!F.p || (partPrice(r, x).eur > 0 && partPrice(r, x).eur <= +F.p))
+        x => (!F.b || x.b === F.b) && FACET[r].every(([, , t], i) => !F.f[i] || t(x, F.f[i])) && inPrice(F.p, partPrice(r, x).eur)
       ),
       Q = parseQ(F.q, r),
       z = runQ(Q, r, pool);
