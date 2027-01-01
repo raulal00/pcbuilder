@@ -1,6 +1,6 @@
 # PC Builder 3D · Guia de manteniment
 
-Versió 8.1 · 1/1/2027
+Versió 8.2 · 1/1/2027
 
 Aquesta guia explica com ampliar la base de dades i com tocar el programa sense trencar-lo.
 
@@ -329,6 +329,7 @@ El programa obre projectes de totes les versions anteriors: `sanitize()` omple e
 
 ## 13. Historial
 
+- **8.2** · Les DeepCool i les Lian Li, redibuixades amb les fotos oficials: zones foradades i llises, ports un per un al seu lloc, marc imprès al vidre, franges de baix de reixa, terra foradat i darrere. Corregits els ventiladors de les O11 Vision (no en porta al sostre), O11 Dynamic Mini V2 i CG530 4F. Les ranures del darrere ja no es tallen malament amb plaques mATX.
 - **8.1** · Nou caixes noves de les més venudes a Espanya entre 40 i 100 €: Tempest Umbra, Garrison, Mirage, Rampart i Lumina, Forgeon Mithril i MSI MAG Forge M100R, 100R i 320R Airflow, amb preu, ventiladors de sèrie i davant propis. Corregides amb la fitxa del fabricant les Lian Li Vector V100 i Lancool 216 i 217, la NZXT H5 Flow (2024) i les MSI Forge 112R, PANO 110R i PANO M100R. Filtre de preu «De 40 a 100 €».
 - **8.0** · Es pot tocar cada peça al 3D, també el processador i cada ventilador, i canviar-la o treure-la des d'una finestreta. «MODS no verificats»: ventiladors i font moguts o amb altres mides, amb els xocs calculats. Caixes dibuixades amb els seus panells, reixes, ports i peus. Textos repassats en els dos idiomes.
 - **7.2** · Revisió de la posició de la font i de les plaques de totes les caixes. Corregides la CH160 PLUS (segons el manual), les Lancool 207, les HS01 i HS02 i la Torrent Compact. Recuperat «Mini» al nom de les caixes que el porten. Retirades les que tenen una disposició que no s'ha pogut confirmar. Les posicions deduïdes surten marcades «Per confirmar».
@@ -390,7 +391,7 @@ En obrir-se, i cada hora si queda obert, el programa busca novetats. Fa servir l
 { "format": 1,
   "versio": "2027.1.15",
   "dataPreus": "15/1/2027",
-  "programa": { "versio": "8.1", "url": "" },
+  "programa": { "versio": "8.2", "url": "" },
   "peces": [ { "tipus": "mobo", "nom": "MSI PRO B850M-A WIFI", "ff": "mATX", "socket": "AM5",
                "ddr": 5, "slots": 4, "m2s": "54", "sata": 4, "preu": 139.9, "botiga": "PcComponentes",
                "font": "https://…" } ],

@@ -304,7 +304,7 @@ function psuBox(p, pos, dir) {
 function fanBox(p, k, i, n, S, T, dir) {
   const c = p.c, zc = (p.trayZ + p.glassIn)/2 + 4, midX = (p.rearIn + p.xGmax)/2, sg = dir === 'in' ? 1 : -1, ex = (a, flip) => ({ axis:a.map(v => v*sg*flip), flow:dir, S });
   if (k === 'front') return mkBox('fan','front', c.frontX ?? p.xGmax + (c.fanX || 0), c.frontLow ? p.yB + 6 + S*i : (c.roof && n*S > p.yT - c.roof - 10 - p.yB ? (p.yT + p.yB + n*S)/2 : p.yT - (c.roof || 0) - 10) - S*(i+1), Math.min(zc - S/2, p.glassIn - S), T, S, S, ex([1,0,0], -1));
-  if (k === 'side') return mkBox('fan','side', p.xGmax - 70 - S/2, p.yT - 16 - S*(i+1), p.trayZ - T + 6, S, S, T, ex([0,0,1], 1));
+  if (k === 'side') return mkBox('fan','side', p.xGmax - 70 - S/2, (n*S > p.yT - 18 - p.yB ? (p.yT + p.yB + n*S)/2 : p.yT - 16) - S*(i+1), p.trayZ - T + 6, S, S, T, ex([0,0,1], 1));
   if (k === 'bottom') return mkBox('fan','bottom', (c.botX ?? midX) + (i - n/2)*(S+2), c.botY === 'recess' ? p.floorY - T - 2 : (c.botY === 'shroud' ? p.floorY : p.yB) + 1, p.glassIn - 8 - S, S, T, S, ex([0,1,0], 1));
   if (k === 'top') return mkBox('fan','top', p.rearIn + (c.topX ?? (c.ff === 'ATX' ? 12 : 6)) + i*(S+2), p.yT - T, p.glassIn - 1 - S, S, T, S, ex([0,1,0], -1));
   if (k === 'left' && c.riser) return mkBox('fan','left', p.card.x0 + 14 + i*(S+2), (p.card.y0 + p.card.y1 - S)/2, p.glassIn - T, S, S, T, ex([0,0,1], -1));

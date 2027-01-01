@@ -184,8 +184,10 @@ function createScene(canvas, labelsEl, hooks) {
     for (let i = 0; i < 6; i++) x.lineTo(a + r * Math.sin((i * Math.PI) / 3), b + r * Math.cos((i * Math.PI) / 3));
     x.fill();
   };
-  const PITCH = { mesh: [7, 7], sq: [8.6, 8.6], sqb: [11, 11], fine: [3.6, 3.6], hex: [9.5, 19], dot: [13, 13] }; // mida real de la rajola, en mm
+  const PITCH = { mesh: [7, 7], sq: [8.6, 8.6], sqb: [11, 11], fine: [3.6, 3.6], hex: [9.5, 19], dot: [13, 13], sqs: [4.2, 4.2], brick: [24, 7] }; // mida real de la rajola, en mm
   const TEX = {
+    sqs: holes(64, 64, x => x.fillRect(10, 10, 44, 44)),
+    brick: holes(128, 32, x => x.fillRect(6, 5, 116, 22)),
     sq: holes(64, 64, x => x.fillRect(8, 8, 48, 48)),
     sqb: holes(64, 64, x => x.fillRect(10, 10, 44, 44)),
     fine: holes(64, 64, x => [[16, 16], [48, 48]].forEach(([a, b]) => { x.beginPath(); x.arc(a, b, 14, 0, 7); x.fill(); })),
@@ -515,7 +517,7 @@ function createScene(canvas, labelsEl, hooks) {
     o.userData.noAo = true;
     return o;
   }; // llistons molt prims: les ombres de contacte hi farien dibuixos estranys
-  function buildCase(p, st) {
+  function buildCase(p, st, argb) {
     const c = p.c,
       fin = CASE_FINISHES[st.caseFinish] || CASE_FINISHES.default,
       col = fin.color ?? c.color,
@@ -534,7 +536,8 @@ function createScene(canvas, labelsEl, hooks) {
       m.userData.hole = TEX[k] ? k : 'mesh';
       return m;
     };
-    const ink = mat(0x0b0c0e, { rough: 0.35, metal: 0.2 });
+    const ink = mat(0x0b0c0e, { rough: 0.35, metal: 0.2 }),
+      frame = new T3.Color(col).getHSL({}).l > 0.5 ? steel : ink; // el marc del vidre va del color de la caixa
     // Ports del davant: botó, dos USB, un USB-C i l'àudio, en fila o en columna
     const ports = (g, x, y, z, along, out, sp = 15) => {
       const m = mat(0x08090b, { rough: 0.5 }),
@@ -559,6 +562,35 @@ function createScene(canvas, labelsEl, hooks) {
         return [k, g];
       })
     );
+    // Ports posats un per un: [símbol, u, v] en mm. u des del davant (o des del vidre, al frontal) i v des de baix (o des del vidre, al sostre)
+    // P botó quadrat · O botó rodó · S botó petit · A USB-A · C USB-C · J àudio · R reinici · en minúscula, ajagut
+    const PT = { P: [13, 13], O: [12, 12], S: [9, 9], A: [5.4, 13], C: [3.6, 9.4], J: [5.6, 5.6], R: [3.4, 11] };
+    const portsAt = ({ face, ring, list }) => {
+      const g = part[{ front: 'front', left: 'glass', top: 'top' }[face]],
+        hue = ring ? mat(ring, { rough: 0.4, metal: 0.1 }) : mat(0x6f747b, { rough: 0.3, metal: 0.8 }),
+        hol = mat(0x050607, { rough: 0.6 });
+      list.forEach(([k, u, v]) => {
+        const K = k.toUpperCase(),
+          [a, b] = k === K ? PT[K] : [...PT[K]].reverse(),
+          at = (da, db, o, t, m) => {
+            if (face === 'front') box(g, L - 1.6, c.feet + v - db / 2, W - u - da / 2, t + o + 1.1, db, da, m);
+            else if (face === 'left') box(g, L - u - da / 2, c.feet + v - db / 2, W - 0.4, da, db, t + o + 0.5, m);
+            else box(g, L - u - da / 2, H - 0.6, W - v - db / 2, da, t + o, db, m);
+          };
+        if (K === 'J' || K === 'O') {
+          const o = face === 'front' ? [L + 0.3, c.feet + v, W - u, 'x'] : face === 'left' ? [L - u, c.feet + v, W + 0.3, 'z'] : [L - u, H + 0.3, W - v, 'y'];
+          cyl(g, o[0], o[1], o[2], a / 2 + 0.9, 1.6, mat(0x9a9fa6, { rough: 0.25, metal: 0.9 }), o[3], 24);
+          cyl(g, o[0], o[1], o[2], a / 2 - (K === 'O' ? 0.4 : 0), 2, K === 'O' ? steel : hol, o[3], 24);
+          return;
+        }
+        const button = K === 'P' || K === 'S';
+        at(a + 1.8, b + 1.8, 0, 1, hue);
+        at(a, b, 0.25, 1, button ? steel : hol);
+        if (ring && K === 'A') at(a > b ? 9 : 1.9, a > b ? 1.9 : 9, 0.45, 1, hue);
+      });
+    };
+    // Línia de llum: s'encén amb l'ARGB
+    const ledMat = () => (argb ? mat(0xffffff, { glow: argb, glowI: 1.7 }) : mat(0xaeb4bb, { rough: 0.3, metal: 0.2 }));
     const y0 = c.feet,
       x1 = p.xGmax + p.f.th + 4,
       xf = Math.min(L - 6, Math.max(x1, L - 40));
@@ -609,6 +641,14 @@ function createScene(canvas, labelsEl, hooks) {
     if (RM) {
       rs.holes.push(roundRect(new T3.Path(), ...RM, 4));
       meshPlate(part.base, RM[2], RM[3], perf(K0.rear), 0.7, RM[1] + RM[3] / 2, RM[0] + RM[2] / 2, 'x');
+      // La reixa continua cap avall, al costat de les ranures
+      const z2 = p.pcbZ + 130,
+        y2 = Math.max(y0 + 12, p.floorY + 8),
+        q2 = [z2, y2, W - 12 - z2, sTop0 - 2 - y2];
+      if (q2[2] > 12 && q2[3] > 30) {
+        rs.holes.push(roundRect(new T3.Path(), ...q2, 3));
+        meshPlate(part.base, q2[2], q2[3], perf(K0.rear), 0.7, q2[1] + q2[3] / 2, q2[0] + q2[2] / 2, 'x');
+      }
     } else if (rfR > 20) {
       const q = new T3.Path();
       q.absarc((rf.z0 + rf.z1) / 2, (rf.y0 + rf.y1) / 2, rfR, 0, 7);
@@ -625,7 +665,8 @@ function createScene(canvas, labelsEl, hooks) {
       }
     for (let i = 0; i < (c.riser ? 0 : nSlots); i++) {
       const y = sTop - 20.3 * (i + 1);
-      if (y > p.floorY + 3) rh(p.pcbZ + 6, y, 112, 14);
+      const io = y + 14 > p.by1 - 166 ? 43 : 0; // no pot trepitjar la finestra d'I/O: la planxa quedaria mal tallada
+      if (y > p.floorY + 3) rh(p.pcbZ + 6 + io, y, 112 - io, 14);
     }
     if (atRear) rh(U.z0 + 5, U.y0 + 5, U.z1 - U.z0 - 10, U.y1 - U.y0 - 10);
     else rh(6, p.iecY - 14, 28, 26);
@@ -636,7 +677,7 @@ function createScene(canvas, labelsEl, hooks) {
     const cov = [];
     for (let i = 0; i < (c.riser ? 0 : nSlots); i++) {
       const y = sTop - 20.3 * (i + 1);
-      if (y > p.floorY + 3 && (y > p.gpuTop + 4 || y + 14 < p.card.y0 - 2)) cov.push([1.5, y - 2, p.pcbZ + 4, 1, 18, 116]);
+      if (y > p.floorY + 3 && (y > p.gpuTop + 4 || y + 14 < p.card.y0 - 2)) cov.push([1.5, y - 2, p.pcbZ + 4 + (y + 14 > p.by1 - 166 ? 43 : 0), 1, 18, y + 14 > p.by1 - 166 ? 73 : 116]);
     }
     if (cov.length) inst(part.base, mat(0x9b9fa5, { rough: 0.35, metal: 0.8 }), cov);
     if (rf && !RM) {
@@ -662,7 +703,14 @@ function createScene(canvas, labelsEl, hooks) {
       }
     }
     // Base, bastidor i peus
-    box(part.base, 2, y0, 1, L - 6, 1.6, W - 2, inner);
+    if (K0.floor) {
+      // Terra foradat
+      meshPlate(part.base, L - 50, W - 28, perf(K0.floor), L / 2 - 2, y0 + 0.8, W / 2, 'y');
+      box(part.base, 2, y0, 1, L - 6, 1.6, 14, inner);
+      box(part.base, 2, y0, W - 15, L - 6, 1.6, 14, inner);
+      box(part.base, 2, y0, 14, 22, 1.6, W - 28, inner);
+      box(part.base, L - 28, y0, 14, 24, 1.6, W - 28, inner);
+    } else box(part.base, 2, y0, 1, L - 6, 1.6, W - 2, inner);
     const post = 7;
     [
       ...(LF.pano ? [] : [[xf - post, W - 4 - post]]),
@@ -722,7 +770,7 @@ function createScene(canvas, labelsEl, hooks) {
 
     vents.forEach(([x, y, w, h]) => {
       rp.holes.push(roundRect(new T3.Path(), x, y, w, h, 5));
-      meshPlate(part.right, w, h, perf(), x + w / 2, y + h / 2, 0.6);
+      meshPlate(part.right, w, h, perf((K0.right && K0.right.h) || undefined), x + w / 2, y + h / 2, 0.6);
     });
     put(part.right, new T3.ExtrudeGeometry(rp, { depth: 1, bevelEnabled: false, curveSegments: 6 }), steel);
     if (K0.right && K0.right.m === 'ribs') inst(part.right, steel, Array.from({ length: Math.floor((xf - 20) / 14) }, (_, i) => [10 + i * 14, y0 + 8, -3, 7, H - y0 - 14, 3]));
@@ -754,7 +802,7 @@ function createScene(canvas, labelsEl, hooks) {
     if (F.m === 'wood' || F.m === 'ribs') {
       const ribs = F.m === 'ribs',
         pit = F.pitch || 13.2,
-        in2 = rnd ? 10 : 0,
+        in2 = rnd && !F.same ? 10 : 0,
         n = Math.floor((W - 14 - in2 * 2) / pit),
         wd = ribs
           ? mat(col, { rough: 0.45, metal: 0.55 })
@@ -776,12 +824,15 @@ function createScene(canvas, labelsEl, hooks) {
         const g = new T3.ExtrudeGeometry(s, { depth: fd - 2, bevelEnabled: true, bevelSize: 0.8, bevelThickness: 0.8, bevelSegments: 2, curveSegments: 10 });
         g.rotateY(Math.PI / 2);
         put(part.front, g, steel, xf, 0, W);
-        if (bar) rbox(part.front, L - 1.6, y0 + 7, 12, 2, bar - 8, W - 24, Math.min(8, bar / 3), mat(0x55585e, { rough: 0.35, metal: 0.85 }), 'x');
+        if (bar && F.same) box(part.front, L - 1.6, y0 + bar + 3, 3, 1.2, 1, W - 6, mat(0x8c9197, { rough: 0.3, metal: 0.85 }));
+        else if (bar) rbox(part.front, L - 1.6, y0 + 7, 12, 2, bar - 8, W - 24, Math.min(8, bar / 3), mat(0x55585e, { rough: 0.35, metal: 0.85 }), 'x');
       } else {
         rbox(part.front, xf, y0, 0, fd, 7 + bar, W, 3, steel, 'y');
         rbox(part.front, xf, H - 7, 0, fd, 7, W, 3, steel, 'y');
-        box(part.front, xf, y0, 0, ribs ? 8 : fd - 13, H - y0, 4, steel);
-        box(part.front, xf, y0, W - 4, ribs ? 8 : fd - 13, H - y0, 4, steel);
+        const ed = F.edge ? mat(F.edge, { rough: 0.38, metal: 0.6 }) : steel,
+          ew = F.edge ? fd - 4 : ribs ? 8 : fd - 13;
+        box(part.front, xf, y0, 0, ew, H - y0, 4, ed);
+        box(part.front, xf, y0, W - 4, ew, H - y0, 4, ed);
       }
     } else if (F.m === 'grille') {
       // reixa oberta de lamel·les inclinades
@@ -804,16 +855,38 @@ function createScene(canvas, labelsEl, hooks) {
       box(part.front, xf, y0, 0, fd - 1, H - y0, 2, steel);
       if (cz) {
         rbox(part.front, xf, y0 + 4, 1, fd - 1, H - y0 - 8, cz, 3, steel, 'x');
-        box(part.front, L - 1.2, y0 + (H - y0) * 0.42, 5, 1, (H - y0) * 0.54, cz - 8, mat(0x0a0b0d, { rough: 0.08, metal: 0.4 })); // pantalla
+        if (!F.plain) box(part.front, L - 1.2, y0 + (H - y0) * 0.42, 5, 1, (H - y0) * 0.54, cz - 8, mat(0x0a0b0d, { rough: 0.08, metal: 0.4 })); // pantalla
+        if (F.plain) box(part.front, L - 1.3, y0 + (H - y0) * 0.8, 0.6, 1.2, 9, 15, ink); // botó, al cantó de fora
+        if (F.led) box(part.front, L - 2, y0 + 7, cz + 0.6, 1.6, H - y0 - 14, 1.6, ledMat());
       }
-      if (LF.bord) [[H - 7 - LF.bord, LF.bord], [y0 + 7, LF.bord]].forEach(([y, h]) => box(part.front, L - 0.9, y, cz + 2, 0.5, h, W - 3 - cz, ink));
+      if (F.bd) {
+        // Marc imprès al vidre: t dalt, b baix, n al costat contrari del vidre lateral, g al costat del vidre lateral
+        const D = { t: 0, b: 0, n: 0, g: 0, ...F.bd },
+          ya = y0 + 7 + bar,
+          yb = H - 7;
+        [
+          [ya, D.b, cz + 2, W - 3 - cz],
+          [yb - D.t, D.t, cz + 2, W - 3 - cz],
+          [ya, yb - ya, cz + 2, D.n],
+          [ya, yb - ya, W - 1 - D.g, D.g]
+        ].forEach(([y, h, z, w]) => h > 0 && w > 0 && box(part.front, L - 0.9, y, z, 0.5, h, w, frame));
+        (F.cut || []).forEach(q => {
+          const s = new T3.Shape();
+          q.forEach(([u, v], i) => s[i ? 'lineTo' : 'moveTo'](u * (W - 2), y0 + v * (H - y0)));
+          s.closePath();
+          const g = new T3.ExtrudeGeometry(s, { depth: 0.8, bevelEnabled: false });
+          g.rotateY(Math.PI / 2);
+          put(part.front, g, frame, L - 1, 0, W - 1);
+        });
+      } else if (LF.bord) [[H - 7 - LF.bord, LF.bord], [y0 + 7, LF.bord]].forEach(([y, h]) => box(part.front, L - 0.9, y, cz + 2, 0.5, h, W - 3 - cz, ink));
     } else if (['mesh', 'sq', 'sqb', 'fine', 'hex', 'dot'].includes(F.m)) {
       const b = F.b ?? 9,
         y1 = y0 + b + bar,
         h = H - b - y1,
         cz = F.col ? W * F.col : 0, // columna llisa, al costat contrari del vidre
-        w = W - 2 * b - (cz ? cz - b : 0),
-        mz = cz ? cz : b;
+        bs = F.bs ?? b, // amplada dels muntants
+        w = W - 2 * bs - (cz ? cz - bs : 0),
+        mz = cz ? cz : bs;
       meshPlate(part.front, w, h, perf(F.m), L - 2, y1 + h / 2, mz + w / 2, 'x');
       if (cz) {
         rbox(part.front, xf, y0 + 2, 0, fd - 2, H - y0 - 4, cz - 3, 3, steel, 'x');
@@ -830,8 +903,15 @@ function createScene(canvas, labelsEl, hooks) {
       const trim = F.trim ? mat(0xb0bdc9, { map: TEX.wood, rough: 0.6, metal: 0 }) : steel;
       box(part.front, xf, y0, 0, fd - 1, b + bar, W, trim);
       box(part.front, xf, H - b, 0, fd - 1, b, W, trim);
-      if (!cz) box(part.front, xf, y1, 0, fd - 1, h, b, trim);
-      box(part.front, xf, y1, W - b, fd - 1, h, b, trim);
+      if (!cz) box(part.front, xf, y1, 0, fd - 1, h, bs, trim);
+      box(part.front, xf, y1, W - bs, fd - 1, h, bs, trim);
+      if (F.gap) [bs, W - bs - F.gap].forEach(z => box(part.front, L - 3.4, y1, z, 2, h, F.gap, ink)); // canals llisos als costats de la reixa
+      if (F.flute) {
+        // Reixa plegada en plecs verticals
+        const z0 = bs + (F.gap || 0),
+          n = Math.floor((W - 2 * z0) / F.flute);
+        inst(part.front, steel, Array.from({ length: n + 1 }, (_, i) => [L - 2.2, y1 + 14, z0 + ((W - 2 * z0) * i) / n - 0.8, 2.4, h - 28, 1.6]));
+      }
       if (bar) box(part.front, L - 1.4, y0 + b + bar - 1, 2, 1, 1.4, W - 4, ink);
       if (F.split) {
         box(part.front, xf + 4, y1 + h * F.split - 2.5, 1, fd - 5, 5, W - 2, steel);
@@ -865,11 +945,14 @@ function createScene(canvas, labelsEl, hooks) {
       box(part.front, xf, H - 5, 4, fd - 8, 5, W - 8, steel);
     } else {
       rbox(part.front, L - 7, y0, 0, 6, H - y0, W, 6, steel, 'x');
+      if (F.two && frame === ink) box(part.front, L - 1.2, y0 + 1, 1, 0.7, (H - y0) * F.two, W - 2, mat(0x0d0e11, { rough: 0.34, metal: 0.6 })); // dos acabats
       if (c.front === 'strip') rbox(part.front, L - 2, y0 + 8, 6, 3, 34, W - 12, 3, mat(0xffffff, { map: TEX.wood, rough: 0.6, metal: 0 }), 'x');
       [0, W - 4].forEach(z => box(part.front, xf, y0, z, fd - 7, H - y0, 4, steel));
       [y0, H - 5].forEach(y => box(part.front, xf, y, 4, fd - 7, 5, W - 8, steel));
     }
     const IO = K0.io || 'top';
+    if (K0.foot) rbox(part.front, L - 50, 1, W - K0.foot[1], 48, y0, K0.foot[1] - K0.foot[0], 3, mat(0x17181b, { rough: 0.5, metal: 0.4 }), 'x');
+    if (IO.list) portsAt(IO);
     if (IO === 'bar') ports(part.front, L + (F.m === 'facet' ? -2.4 : 0.6), y0 + (bar || 22) / 2 + 2, W / 2 + 32, 'z', 'x', 16);
     if (IO === 'side') ports(part.front, L - 0.8, y0 + (H - y0) * 0.36, 16, 'y', 'x', 15);
     if (IO === 'col') ports(part.front, L - (F.m === 'glass' ? 0.6 : 1.6), y0 + (H - y0) * (F.m === 'glass' ? 0.36 : 0.9), (W * F.col) / 2, 'y', 'x', F.m === 'glass' ? 15 : 20);
@@ -877,7 +960,27 @@ function createScene(canvas, labelsEl, hooks) {
     const tw = xf - 24,
       tz = W - 28;
     const tb = Math.max(TP.b ?? 14, rnd);
-    if (TP.m === 'wood') {
+    if (TP.zone) {
+      // Només una part del sostre és foradada: zone va de 0 (cantó contrari del vidre) a 1
+      const [za, zb] = TP.zone.map(v => v * W),
+        m = TP.b ?? 14,
+        xa = 2 + m,
+        xb = xf - m * 0.6;
+      if (TP.m === 'glass') glassPane(part.top, 3, H - 4, za, L - 9, 4, zb - za, st);
+      else if (TP.m === 'slat') {
+        const n = Math.floor((zb - za) / 10.5);
+        meshPlate(part.top, xb - xa, zb - za, perf('fine'), (xa + xb) / 2, H - 4, (za + zb) / 2, 'y');
+        inst(part.top, steel, Array.from({ length: n + 1 }, (_, i) => [xa, H - 4, za + ((zb - za - 5) * i) / n, xb - xa, 4, 5]));
+      } else meshPlate(part.top, xb - xa, zb - za, perf(TP.m), (xa + xb) / 2, H - 1.5, (za + zb) / 2, 'y');
+      const tr = TP.trim ? mat(0xb0bdc9, { map: TEX.wood, rough: 0.6, metal: 0 }) : steel;
+      if (za > 1) box(part.top, 2, H - 4, 0, xf - 2, 4, za, tr);
+      if (zb < W - 1) box(part.top, 2, H - 4, zb, xf - 2, 4, W - zb, tr);
+      if (TP.m !== 'glass') {
+        box(part.top, 2, H - 4, za, m, 4, zb - za, tr);
+        box(part.top, xb, H - 4, za, xf - xb, 4, zb - za, tr);
+        if (TP.tab) box(part.top, 4, H - 0.4, zb - 26, 9, 2.4, 22, mat(TP.tab, { rough: 0.6, metal: 0 }));
+      }
+    } else if (TP.m === 'wood') {
       const wd = mat(0xb0bdc9, { map: TEX.wood, rough: 0.6, metal: 0 }),
         n = Math.floor((W - 30) / 10.5);
       const wb = (x, z, dx, dz) => {
@@ -958,7 +1061,7 @@ function createScene(canvas, labelsEl, hooks) {
       const sl = xf - 8 - (c.fans.front ? xf - 8 - p.xGmax + 6 : 0);
       box(part.shroud, 3, p.floorY - 1.4, p.trayZ, sl * 0.52, 1.4, p.glassIn - p.trayZ - 3, inner);
       meshPlate(part.shroud, sl * 0.48, p.glassIn - p.trayZ - 3, perf(), 3 + sl * 0.76, p.floorY - 0.7, (p.trayZ + p.glassIn - 3) / 2, 'y');
-      box(part.shroud, 3, y0 + 1.6, p.glassIn - 5, sl, c.shroud, 1.4, inner);
+      if (!LF.railM) box(part.shroud, 3, y0 + 1.6, p.glassIn - 5, sl, c.shroud, 1.4, inner); // si la franja de baix és de reixa, es veu la font
     }
     // Panell esquerre: vidre, o malla a l'A3
     const rl = LF.rail || 0,
@@ -966,8 +1069,19 @@ function createScene(canvas, labelsEl, hooks) {
       gy = y0 + 2 + rl,
       gh = H - 4 - bd - gy,
       gw = (LF.pano ? L - 6 : xf - 2) - (rnd && !LF.mesh ? 0 : 0);
-    if (rl) box(part.glass, 2, y0, W - 4, xf - 2, rl, 4, steel);
-    if (bd) box(part.glass, 2, H - bd - (rnd ? 0 : 2), W - 4, xf - 2, Math.max(2, bd - rnd), 4, steel);
+    if (rl && LF.railM) {
+      // Franja de baix foradada
+      const [a, b] = (LF.railX || [0.02, 0.98]).map(v => v * xf);
+      meshPlate(part.glass, b - a, rl - 12, perf(LF.railM), (a + b) / 2, y0 + 6 + (rl - 12) / 2, W - 1);
+      [
+        [2, y0, xf - 2, 6],
+        [2, y0 + rl - 6, xf - 2, 6],
+        [2, y0, a - 2, rl],
+        [b, y0, xf - b, rl]
+      ].forEach(([x, y, dx, dy]) => dx > 0 && box(part.glass, x, y, W - 4, dx, dy, 4, steel));
+    } else if (rl) box(part.glass, 2, y0, W - 4, xf - 2, rl, 4, steel);
+    if (bd) box(part.glass, 2, H - bd - (rnd ? 0 : 2), W - 4, xf - 2, Math.max(2, bd - rnd), 4, LF.bandC ? mat(LF.bandC, { rough: 0.38, metal: 0.6 }) : LF.bandW ? mat(0xb0bdc9, { map: TEX.wood, rough: 0.6, metal: 0 }) : steel);
+    if (LF.hinge) rbox(part.glass, 8, H - bd - 16, W - 1, xf - 22, 11, 7, 3, ink, 'x');
     if (LF.solid) {
       // Xapa amb una zona foradada
       const [a, b, d, e] = LF.zone.map((v, i) => (i < 2 ? v * L : y0 + v * (H - y0))),
@@ -997,7 +1111,7 @@ function createScene(canvas, labelsEl, hooks) {
       meshPlate(part.glass, b - a, e - d, pf, (a + b) / 2, (d + e) / 2, W - 2.4);
       return Object.values(part);
     }
-    if (c.leftMesh || LF.mesh || c.openSides || p.fans.some(f => f.part === 'left')) {
+    if (c.leftMesh || LF.mesh || (c.openSides && !LF.railM) || p.fans.some(f => f.part === 'left')) {
       const m = perf(),
         fr = LF.mesh ? 9 : 0;
       m.opacity = LF.mesh ? 0.6 : 0.42;
@@ -1012,6 +1126,45 @@ function createScene(canvas, labelsEl, hooks) {
       return Object.values(part);
     }
     glassPane(part.glass, 3, gy, W - 4, gw, gh, 4, st);
+    if (LF.bd) {
+      const D = { t: 0, b: 0, r: 0, f: 0, ...LF.bd };
+      [
+        [3, gy, gw, D.b],
+        [3, gy + gh - D.t, gw, D.t],
+        [3, gy, D.r, gh],
+        [3 + gw - D.f, gy, D.f, gh]
+      ].forEach(([x, y, dx, dy]) => dx > 0 && dy > 0 && box(part.glass, x, y, W - 0.3, dx, dy, 0.5, frame));
+    }
+    if (LF.cut) {
+      // Peça llisa de baix amb la vora trencada, i la línia de llum que la ressegueix
+      const X = u => 2 + u * (L - 4),
+        Y = v => y0 + v * (H - y0),
+        s = new T3.Shape();
+      LF.cut.forEach(([u, v], i) => s[i ? 'lineTo' : 'moveTo'](X(u), Y(v)));
+      s.closePath();
+      put(part.glass, new T3.ExtrudeGeometry(s, { depth: 1.4, bevelEnabled: false }), steel, 0, 0, W - 0.6);
+      (LF.led || []).slice(1).forEach(([u, v], i) => {
+        const [a, b] = [X(LF.led[i][0]), Y(LF.led[i][1])],
+          dx = X(u) - a,
+          dy = Y(v) - b,
+          m = box(part.glass, 0, 0, 0, Math.hypot(dx, dy), 2, 1.4, ledMat());
+        m.position.set(a + dx / 2, b + dy / 2, W + 0.4);
+        m.rotation.z = Math.atan2(dy, dx);
+      });
+      if (LF.groove) {
+        // Solcs en diagonal a la part del darrere
+        const [gt, sl, max] = LF.groove,
+          at = k => (k <= gt ? [0, k] : [(k - gt) / sl, gt]),
+          en = k => [k / sl, 0];
+        for (let k = 6; k < max; k += 14) {
+          const q = new T3.Shape(),
+            P4 = [at(k), at(k + 7), en(k + 7), en(k)];
+          P4.forEach(([x, y], i) => q[i ? 'lineTo' : 'moveTo'](4 + x, y0 + 3 + y));
+          q.closePath();
+          put(part.glass, new T3.ExtrudeGeometry(q, { depth: 1, bevelEnabled: false }), frame === ink ? ink : mat(0xb9bbbf, { rough: 0.7, metal: 0.1 }), 0, 0, W + 0.2);
+        }
+      }
+    }
     if (LF.bord) {
       const b = LF.bord;
       [
@@ -1846,7 +1999,7 @@ function createScene(canvas, labelsEl, hooks) {
       root.add(g);
     };
     // Cada panell té materials propis: així es poden fer translúcids per separat
-    buildCase(p, st).forEach(g => {
+    buildCase(p, st, rgb).forEach(g => {
       const own = new Map();
       g.traverse(o => {
         if (!o.isMesh) return;
