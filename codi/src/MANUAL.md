@@ -1,6 +1,6 @@
 # PC Builder 3D · Guia de manteniment
 
-Versió 7.1 · 31/12/2026
+Versió 7.2 · 1/1/2027
 
 Aquesta guia explica com ampliar la base de dades i com tocar el programa sense trencar-lo.
 
@@ -105,7 +105,7 @@ Les mides són en mm, la potència en W i el soroll en dB(A). Els límits són e
 | Camp | Què és | Valors |
 |---|---|---|
 | `ff` | Placa més gran que hi entra | ATX, mATX, ITX |
-| `kind` | On va la font | 1 sota el faldó, 2 cambra posterior |
+| `kind` | On va la font | 1 sota el faldó i al darrere, 2 cambra posterior, 3 sota el faldó i al davant, 4 penjada al davant i al costat de la placa, 5 al sostre |
 | `L` `W` `H` | Fons, amplada, alçada | 300–660, 150–360, 240–660 |
 | `maxGpu` | Gràfica més llarga, **sense** radiador al davant | 200–560 |
 | `maxCool` | Dissipador més alt | 50–220 |
@@ -146,7 +146,7 @@ Les mides són en mm, la potència en W i el soroll en dB(A). Els límits són e
 Una peça per línia, amb els camps separats per `|`. El primer camp és la posició de la marca dins de la llista `t` del mateix bloc, començant per 0.
 
 ```
-case     marca|model|ff|L|W|H|maxGpu|maxCool|maxPsu (0 = no publicat)|kind|front|light|btf|b35|b25 (buits = no consta)
+case     marca|model|ff (ATX+ si admet E-ATX)|L|W|H|maxGpu|maxCool|maxPsu (0 = no publicat)|kind|front|light|btf|b35|b25 (buits = no consta)
 mobo     marca|model|ff|sòcol (0 AM5, 1 LGA1851, 2 AM4, 3 LGA1700)|ddr|slots|btf|ranures M.2|ports SATA (buit = no consta)|reservat|light|1 si les ranures s'han retallat
 cpu      nom complet|sòcol|nuclis|ppt|rth|game|work
 gpu      marca|model|xip (posició a t[1])|L|ranures|tgp|ventiladors|plug|vram|light
@@ -164,6 +164,8 @@ Després d'afegir línies, **suma-les a `DB.n`**. Si no quadra, la comprovació 
 L'identificador surt del nom. Per això, **si canvies el nom d'una peça publicada, els muntatges desats que la feien servir deixaran de trobar-la** i passaran a la peça per defecte.
 
 Per refer tota la base des d'una versió nova de BuildCores OpenDB: clona'n el repositori i executa `python3 eines/importa.py ruta/open-db`. Torna a escriure `src/db.js` amb la versió i el recompte ja posats. Després, passa `node test.mjs`.
+
+**On va la font a les caixes importades.** OpenDB no ho diu: es dedueix de la mida i la caixa surt amb «Per confirmar». Si en confirmes una, afegeix-la a `CASE_REF` (`src/expand.js`) amb l'adreça d'on ho has tret. Si no segueix la regla, afegeix-la també a `esp` (`eines/importa.py`) amb el seu `kind`; si cap `kind` no hi encaixa, exclou-la a la línia «disposició» o fes-la a mà a `compact.js`.
 
 **Connexions i referències.** Cada línia acaba amb quatre columnes: `connexions|referència|ASIN|EAN en base 36`. Les connexions són lletres amb un valor, separades per `;` (la llista és a `links.js`). Si la fitxa no dona una dada, queda buida i no es comprova. Les referències que surten en més d'una fitxa es descarten. Per a les peces revisades a mà, `src/revisades.json` diu a quina fitxa d'OpenDB corresponen.
 
@@ -320,6 +322,7 @@ El programa obre projectes de totes les versions anteriors: `sanitize()` omple e
 
 ## 13. Historial
 
+- **7.2** · Revisió de la posició de la font i de les plaques de totes les caixes. Corregides la CH160 PLUS (segons el manual), les Lancool 207, les HS01 i HS02 i la Torrent Compact. Recuperat «Mini» al nom de les caixes que el porten. Retirades les que tenen una disposició que no s'ha pogut confirmar. Les posicions deduïdes surten marcades «Per confirmar».
 - **7.1** · Comprova els cables de la font, la memòria màxima, els endolls de ventilador i el USB-C del davant. Fitxa de connexions amb referència i EAN, que també es poden buscar i casen la llista de preus. Llista «Et caldrà a part» i «Ja la tinc».
 - **7.0** · Navegació nova: quatre apartats (Munta, Revisa, Preu, Desa) i una pàgina per a cada peça, amb «enrere». Cercador que entén mides, preus i característiques, i corregeix errades. Base de 9.600 peces, amb generacions anteriors de gràfiques i processadors, que es poden triar però no es recomanen. Aspecte nou.
 - **6.4** · Compartir amb enllaç i codi QR, també a la fitxa del client. Instal·lable al mòbil i al PC, i obre sense connexió. Notes de BIOS, Wi-Fi i velocitat de memòria. Avís quan un preu supera molt el PVP. Primer exemple compacte i assequible. 20 peces més amb les mides del fabricant.
@@ -378,7 +381,7 @@ En obrir-se, i cada hora si queda obert, el programa busca novetats. Fa servir l
 { "format": 1,
   "versio": "2027.1.15",
   "dataPreus": "15/1/2027",
-  "programa": { "versio": "7.1", "url": "" },
+  "programa": { "versio": "7.2", "url": "" },
   "peces": [ { "tipus": "mobo", "nom": "MSI PRO B850M-A WIFI", "ff": "mATX", "socket": "AM5",
                "ddr": 5, "slots": 4, "m2s": "54", "sata": 4, "preu": 139.9, "botiga": "PcComponentes",
                "font": "https://…" } ],

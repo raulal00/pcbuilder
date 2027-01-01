@@ -15,8 +15,8 @@
 const webOf = (site, q) => `https://www.google.com/search?q=${encodeURIComponent(`site:${site} ${q}`)}`;
 CATALOG.case.push(
   // --- mATX baixes, amb la font al costat de la placa o al davant ---
-  { id:'ch160p', name:'DeepCool CH160 PLUS', ff:'mATX', L:375, W:195, H:323.5, maxGpu:328, gpuOpen:342, maxCool:164, shroud:0, feet:12, topGap:56, rearIn:4, boardOff:0, topX:2,
-    fans:{front:1,rear:1,top:2,bottom:0,side:0}, rad:{top:[240]}, front:'mesh', air:1, color:0x1c1d20, btf:false, bays:{ big:1, small:1 }, psuRef:['DeepCool: fitxa de la CH160 PLUS',webOf('deepcool.com','CH160 PLUS')], est:['l\'alçada exacta de la font'] },
+  { id:'ch160p', name:'DeepCool CH160 PLUS', ff:'mATX', L:375, W:195, H:323.5, maxGpu:328, gpuOpen:342, maxCool:164, shroud:0, feet:16, topGap:28, rearIn:4, boardOff:0, topX:2, frontLow:true, radT:{ top:60 },
+    fans:{front:1,rear:1,top:2,bottom:0,side:0}, rad:{top:[240]}, front:'mesh', air:1, color:0x1c1d20, btf:false, bays:{ big:1, small:1 }, psuRef:['DeepCool: manual de la CH160 PLUS','https://www.deepcool.com/download/pdf/CH160_PLUS_Series.pdf'] },
   { id:'d33', name:'Jonsbo D33', ff:'mATX', L:455, W:238.2, H:368.4, maxGpu:408, gpuOpen:435, maxCool:172, shroud:0, feet:18, topGap:40, rearIn:8, boardOff:0,
     fans:{front:2,rear:1,top:3,bottom:3,side:0}, rad:{top:[240,360]}, front:'ribs', air:1, color:0x1b1c1f, btf:true, bays:{ big:2, small:0, note:'Un suport darrere la placa, per a dos discos de 3,5" o de 2,5".' }, psuRef:['Jonsbo: fitxa de la D33','https://www.jonsbo.com/en/products/D33Black.html'] },
   { id:'d32pro', name:'Jonsbo D32 PRO', ff:'mATX', L:396, W:207, H:314, maxGpu:365, maxCool:170, btfCool:164, shroud:0, feet:12, topGap:12, rearIn:8,
@@ -58,7 +58,7 @@ CATALOG.case.push(
     fans:{front:0,rear:0,top:0,bottom:0,side:0}, rad:{}, front:'plain', air:1, color:0x1a1b1e, btf:false, bays:{ big:0, small:4 }, riser:{ face:'glass', y0:48, z0:22, top:195, T:82, fanT:57 }, psuRef:['Manual de la Fractal Ridge',webOf('fractal-design.com','Ridge manual')] }
 );
 Object.assign(PSU_POS, {
-  ch160p:[{ id:'front', n:'Davant de la placa', wall:'front', x1:330, y1:257, fan:['out','in'], max:{ ATX:140, SFX:100, 'SFX-L':130 }, tip:'Penja darrere el frontal, amb els cables cap avall i per sobre de la gràfica. Amb una SFX, al davant hi cap un ventilador de 140 mm.' }],
+  ch160p:[{ id:'front', n:'A dalt, al davant', wall:'front', x1:360, y1:297, fan:['out','in'], max:{ ATX:140, SFX:100, 'SFX-L':130 }, tip:'Penja del sostre, enganxada al frontal i amb els cables cap avall. El ventilador del davant va a sota: de 120 mm amb una ATX, de fins a 140 amb una SFX.' }],
   d33:[{ id:'side', n:'Al costat de la placa', wall:'side', x0:250, y1:350, fan:['out','in'], max:{ ATX:160, SFX:100, 'SFX-L':130 }, tip:'Penja al costat de la placa, amb el ventilador mirant al panell dret, igual que a la CH260.' }],
   d32pro:[{ id:'front', n:'Davant de la placa', wall:'front', x1:375, y1:302, fan:['out','in'], max:{ ATX:200, SFX:100, 'SFX-L':130 }, lim:p => ({ gpu:p.L <= 150 ? 365 : 288 }), tip:'Fins a 150 mm si la gràfica va a la primera ranura, i Jonsbo en recomana 140 o menys. Amb una gràfica de fins a 288 mm hi caben fonts de 200 mm.' }],
   d31:[

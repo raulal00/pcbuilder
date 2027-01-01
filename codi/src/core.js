@@ -8,18 +8,18 @@ const CATALOG = {
     { id:'north', name:'Fractal Design North', ff:'ATX', L:447, W:215, H:469, maxGpu:355, gpuFrontRad:300, maxCool:170, shroud:103, feet:20, topGap:26, rearIn:22,
       fans:{front:3,rear:1,top:2,bottom:0,side:0}, rad:{top:[240],front:[240,280,360]}, front:'wood', air:1, color:0x1b1d20, btf:false,
       trays:{ max:k => k > 1 ? 155 : 255 }, psuRef:['Manual de la Fractal North','https://support.fractal-design.com/support/solutions/articles/4000189451-north-psu-compatibility'] },
-    { id:'northxl', name:'Fractal Design North XL', ff:'ATX', L:503, W:240, H:509, maxGpu:413, gpuFrontRad:380, maxCool:185, shroud:103, feet:20, topGap:58, rearIn:22,
+    { id:'northxl', name:'Fractal Design North XL', ff:'ATX', eatx:true, L:503, W:240, H:509, maxGpu:413, gpuFrontRad:380, maxCool:185, shroud:103, feet:20, topGap:58, rearIn:22,
       fans:{front:3,rear:1,top:3,bottom:0,side:0}, rad:{top:[240,280,360],front:[240,280,360]}, front:'wood', air:1, color:0xe4e4e0, btf:false,
       trays:{ max:(k, fr) => k > 1 ? (fr ? 140 : 175) : (fr ? 255 : 290) }, psuRef:['Manual de la North XL','https://support.fractal-design.com/support/solutions/articles/4000203865-north-psu-compatibility'] },
-    { id:'torrent', name:'Fractal Design Torrent', ff:'ATX', L:544, W:242, H:530, maxGpu:423, maxCool:188, shroud:0, roof:100, feet:35, topGap:8, rearIn:30,
+    { id:'torrent', name:'Fractal Design Torrent', ff:'ATX', eatx:true, L:544, W:242, H:530, maxGpu:423, maxCool:188, shroud:0, roof:100, feet:35, topGap:8, rearIn:30,
       fans:{front:3,rear:1,top:0,bottom:3,side:0}, std:['front','bottom','rear'], rad:{front:[240,280,360]}, front:'grille', air:1.12, color:0x1a1b1e, btf:false, psuRef:['Fitxa de la Torrent','https://www.fractal-design.com/products/cases/torrent/torrent/black-solid/'] },
-    { id:'c3500x', name:'Corsair 3500X', ff:'ATX', L:460, W:240, H:506, maxGpu:410, maxCool:170, shroud:105, feet:20, topGap:58, rearIn:20,
+    { id:'c3500x', name:'Corsair 3500X', ff:'ATX', eatx:true, L:460, W:240, H:506, maxGpu:410, maxCool:170, shroud:105, feet:20, topGap:58, rearIn:20,
       fans:{front:0,rear:1,top:3,bottom:0,side:3}, rad:{top:[240,280,360],side:[240,280,360]}, front:'glass', air:.86, color:0x17181b, btf:true, psuRef:['Guia de la Corsair 3500X','https://www.corsair.com/eu/en/explorer/diy-builder/cases/3500x-mid-tower-case/'] },
-    { id:'o11evo', name:'Lian Li O11 Dynamic EVO', ff:'ATX', L:465, W:285, H:459, maxGpu:426, maxCool:167, shroud:0, feet:15, topGap:60, rearIn:16,
+    { id:'o11evo', name:'Lian Li O11 Dynamic EVO', ff:'ATX', eatx:true, L:465, W:285, H:459, maxGpu:426, maxCool:167, shroud:0, feet:15, topGap:60, rearIn:16,
       fans:{front:0,rear:1,top:3,bottom:3,side:3}, rad:{top:[240,280,360],side:[240,280,360]}, front:'glass', air:.92, color:0xe9eaec, btf:false, psuRef:['Manual de l\'O11 Dynamic EVO','https://www.manualslib.com/manual/2525820/Lian-Li-Pc-O11-Dynamic-Evo-Svart.html?page=7'] },
     { id:'ap201', name:'ASUS Prime AP201', ff:'mATX', L:460, W:205, H:350, maxGpu:338, maxCool:170, shroud:0, feet:15, topGap:52, rearIn:8, boardOff:0,
       fans:{front:0,rear:1,top:3,bottom:0,side:0}, rad:{top:[240,280,360]}, front:'mesh', air:.95, color:0xe9e9e7, btf:false, psuRef:['ASUS: com col·locar la font a l\'AP201','https://www.asus.com/support/faq/1048059/'] },
-    { id:'a3', name:'Lian Li A3-mATX', ff:'mATX', L:443, W:194, H:321.5, maxGpu:415, maxCool:165, shroud:0, feet:15, topGap:56, rearIn:8, boardOff:0, leftMesh:true,
+    { id:'a3', name:'Lian Li A3-mATX', ff:'mATX', L:443, W:194, H:321.5, maxGpu:415, maxCool:165, shroud:0, feet:15, topGap:50, rearIn:8, boardOff:0, leftMesh:true,
       fans:{front:0,rear:1,top:3,bottom:3,side:0}, rad:{top:[240,360],side:[240,280,360]}, front:'ribs', air:1, color:0x1b1c1f, btf:false, psuRef:['Lian Li: taules de compatibilitat de l\'A3','https://lian-li.com/product/a3-matx/#Compatibility'] },
     { id:'ch260', name:'DeepCool CH260', ff:'mATX', L:438, W:225, H:312, maxGpu:388, maxCool:174, shroud:0, feet:12, topGap:10, rearIn:6, boardOff:0, fanX:7, gpuOpen:413,
       fans:{front:2,rear:1,top:3,bottom:0,side:0}, rad:{top:[240,280,360]}, front:'mesh', air:1, color:0x1c1d20, btf:true, psuRef:['Anàlisi de la CH260 (Profesional Review)','https://www.profesionalreview.com/2025/07/31/deepcool-ch260-review/'] },
@@ -181,6 +181,7 @@ const PSU_POS = {
     { id:'atxHigh', n:'Suport ATX, alta', wall:'front', x1:362, y1:280, fan:['out','in'], max:{ ATX:160 }, acc:'Suport ATX de Cooler Master per a NR200 (MCA-NR200C)', lim:p => ({ gpu:p.L > 150 ? 240 : 330, side:[], fans:1 }), tip:'Millor amb fonts de 140 o 150 mm. Sense ventilador davanter al sostre ni radiador lateral.' },
     { id:'atxLow', n:'Suport ATX, baixa', wall:'front', x1:362, y1:254, fan:['out','in'], max:{ ATX:160 }, acc:'Suport ATX de Cooler Master per a NR200 (MCA-NR200C)', lim:() => ({ gpu:240, side:[] }), tip:'Conserva els ventiladors del sostre, però la gràfica queda limitada a 240 mm.' }]
 };
+const boards = c => [...(c.eatx ? ['E-ATX'] : []), ...['ATX','mATX','Mini-ITX'].slice(['ATX','mATX','ITX'].indexOf(c.ff))].join(', '); // formats de placa que admet una caixa
 const fanText = (pos, d) => pos.z === 'glass' ? 'Cap al panell esquerre, aire de fora' : FAN_DIR[pos.wall][d];
 const FAN_DIR = { // text segons la paret on va la font
   floor:{ out:'Cap avall, aire de fora', in:'Cap amunt, aire de dins' }, roof:{ in:'Cap avall, aire de dins' }, rear:{ out:'Cap al panell dret' },
@@ -289,6 +290,8 @@ function radBox(p, L, W, T, pos) {
 // Volum de la font en una posició concreta. out = costat dels cables · face = cara del ventilador
 function psuBox(p, pos, dir) {
   const c = p.c, L = p.ps.L, [w, h] = PSU_DIM[p.ps.fmt], x = Math.max(0, p.rearIn - 8), inn = dir === 'in', zc = (p.trayZ + p.glassIn)/2 - 4;
+  // A terra i de través, al davant: els cables surten cap al panell dret i l'endoll mira al vidre
+  if (pos.cross) return mkBox('psu','psu', c.L - 12 - w, p.yB + 1, p.glassIn - 26 - L, w, h, L, { out:[0,0,-1], face:[0,inn ? 1 : -1,0] });
   if (pos.wall === 'floor') return mkBox('psu','psu', x, p.yB + 1, zc - w/2, L, h, w, { out:[1,0,0], face:[0,inn ? 1 : -1,0] });
   if (pos.wall === 'roof') return mkBox('psu','psu', x, p.yT - h - 4, zc - w/2, L, h, w, { out:[1,0,0], face:[0,inn ? -1 : 1,0] });
   if (pos.wall === 'rear') return mkBox('psu','psu', pos.x0 ?? x, pos.y0 !== undefined ? pos.y0 : pos.y1 - w, 6, L, w, h, { out:[1,0,0], face:[0,0,-1] });
@@ -301,7 +304,7 @@ function fanBox(p, k, i, n, S, T, dir) {
   const c = p.c, zc = (p.trayZ + p.glassIn)/2 + 4, midX = (p.rearIn + p.xGmax)/2, sg = dir === 'in' ? 1 : -1, ex = (a, flip) => ({ axis:a.map(v => v*sg*flip), flow:dir, S });
   if (k === 'front') return mkBox('fan','front', c.frontX ?? p.xGmax + (c.fanX || 0), c.frontLow ? p.yB + 6 + S*i : (c.roof && n*S > p.yT - c.roof - 10 - p.yB ? (p.yT + p.yB + n*S)/2 : p.yT - (c.roof || 0) - 10) - S*(i+1), Math.min(zc - S/2, p.glassIn - S), T, S, S, ex([1,0,0], -1));
   if (k === 'side') return mkBox('fan','side', p.xGmax - 70 - S/2, p.yT - 16 - S*(i+1), p.trayZ - T + 6, S, S, T, ex([0,0,1], 1));
-  if (k === 'bottom') return mkBox('fan','bottom', midX + (i - n/2)*(S+2), (c.botY === 'shroud' ? p.floorY : p.yB) + 1, p.glassIn - 8 - S, S, T, S, ex([0,1,0], 1));
+  if (k === 'bottom') return mkBox('fan','bottom', (c.botX ?? midX) + (i - n/2)*(S+2), c.botY === 'recess' ? p.floorY - T - 2 : (c.botY === 'shroud' ? p.floorY : p.yB) + 1, p.glassIn - 8 - S, S, T, S, ex([0,1,0], 1));
   if (k === 'top') return mkBox('fan','top', p.rearIn + (c.topX ?? (c.ff === 'ATX' ? 12 : 6)) + i*(S+2), p.yT - T, p.glassIn - 1 - S, S, T, S, ex([0,1,0], -1));
   if (k === 'left' && c.riser) return mkBox('fan','left', p.card.x0 + 14 + i*(S+2), (p.card.y0 + p.card.y1 - S)/2, p.glassIn - T, S, S, T, ex([0,0,1], -1));
   if (k === 'left') return mkBox('fan','left', p.rearIn + (c.leftY === 'gpu' ? 60 : c.id === 'a3' ? 14 : 48) + i*(S+2), c.leftY === 'gpu' ? Math.max(p.floorY + 4, p.gpuTop - S*.8) : p.gpuTop + 6, p.glassIn - T, S, S, T, ex([0,0,1], -1));
@@ -426,7 +429,7 @@ function layout(s) {
   // Cables: recorregut real, passant per darrere la safata
   const u = p.unit, o = u.out, mid = k => (u[k+'0'] + u[k+'1'])/2;
   const psuP = ['x','y','z'].map((k, i) => o[i] > 0 ? u[k+'1'] : o[i] < 0 ? u[k+'0'] : mid(k));
-  const down = o[1] < 0, psuA = down ? [psuP[0] - 6, psuP[1] - 20, psuP[2]] : [psuP[0] + 26, psuP[1], psuP[2]];
+  const down = o[1] < 0, psuA = p.pos.cross ? [psuP[0] - 24, psuP[1] + 30, Math.max(9, psuP[2] - 14)] : down ? [psuP[0] - 6, psuP[1] - 20, psuP[2]] : [psuP[0] + 26, psuP[1], psuP[2]];
   const back = p.trayZ - 9, atxY = p.by1 - (m.ff === 'ITX' ? 60 : 78), gx = p.bx1 + 24;
   const gpx = p.card.x0 + g.L*(g.fans === 2 && g.L > 300 ? .52 : .66), gz = p.card.z1, K = p.card, back_ = rz && rz.face === 'back';
   // Dreta, el connector mira avall (darrere la placa) o amunt (al costat del vidre)
@@ -452,8 +455,8 @@ function layout(s) {
   }
   for (const k in p.cable) p.cable[k] = p.cable[k].map(([x, y, z]) => [x, y, Math.max(z, k === 'atx' ? 12 : 8)]); // en caixes estretes, sense travessar el panell dret
   // Allargador intern fins a l'endoll posterior, quan la font no toca la paret del darrere
-  p.iecY = rz && rz.face === 'back' ? p.yB + 16 : p.yT - 20; // en una cambra doble, a baix: a dalt hi ha les ranures de la gràfica
-  p.iec = down && rz && rz.face === 'back' ? [[p.rearIn, p.iecY, 18],[p.rearIn + 60, p.yB + 9, 16],[mid('x') - 30, p.yB + 8, 24],[mid('x') + 50, p.yB + 30, mid('z') - 24],[u.x1 + 6, (u.y0 + u.y1)/2, mid('z')],[mid('x') + 20, u.y1 + 8, mid('z')],[mid('x') - 14, u.y1, mid('z')]] : down ? [[p.rearIn, p.yT - 20, Math.max(16, p.trayZ + 6)],[p.rearIn + 40, p.yT - 12, Math.max(14, p.trayZ + 4)],[(p.rearIn + mid('x'))/2 + 20, p.yT - 8, Math.max(14, p.trayZ + 4)],[mid('x') - 14, Math.min(p.yT - 2, u.y1 + 18), mid('z')],[mid('x') - 14, u.y1, mid('z')]] : null;
+  p.iecY = p.pos.cross || rz && rz.face === 'back' ? p.yB + 16 : p.yT - 20; // en una cambra doble, a baix: a dalt hi ha les ranures de la gràfica
+  p.iec = p.pos.cross ? [[p.rearIn, p.iecY, 20],[p.rearIn + 60, p.yB + 9, 24],[u.x0 - 34, p.yB + 9, mid('z')],[u.x0 - 8, p.yB + 30, u.z1 + 10],[mid('x'), mid('y'), u.z1 + 18],[mid('x'), mid('y'), u.z1]] : down && rz && rz.face === 'back' ? [[p.rearIn, p.iecY, 18],[p.rearIn + 60, p.yB + 9, 16],[mid('x') - 30, p.yB + 8, 24],[mid('x') + 50, p.yB + 30, mid('z') - 24],[u.x1 + 6, (u.y0 + u.y1)/2, mid('z')],[mid('x') + 20, u.y1 + 8, mid('z')],[mid('x') - 14, u.y1, mid('z')]] : down ? [[p.rearIn, p.yT - 20, Math.max(16, p.trayZ + 6)],[p.rearIn + 40, p.yT - 12, Math.max(14, p.trayZ + 4)],[(p.rearIn + mid('x'))/2 + 20, p.yT - 8, Math.max(14, p.trayZ + 4)],[mid('x') - 14, Math.min(p.yT - 2, u.y1 + 18), mid('z')],[mid('x') - 14, u.y1, mid('z')]] : null;
   p.plug = !rz ? [gpx, K.y1-10, gz] : back_ ? [gpx, K.y0, K.z0+g.H-10] : [gpx, K.y1, K.z1-g.H+10];
   p.len = Object.fromEntries(Object.entries(p.cable).map(([k, v]) => [k, R((curveLength(v) + 40)/5)*5]));
   if (g.none) { delete p.cable.gpu; delete p.len.gpu; }
@@ -523,7 +526,7 @@ function check(s) {
   else add('ddr', 'ok', 'Tipus de memòria', `DDR${m.ddr}`, `Placa i memòria són DDR${m.ddr}.`, ['ram','mobo']);
   const amd = cpu.socket[0] === 'A'; if (co.mask && !(co.mask & (amd ? 1 : 2))) add('mount', 'warn', 'Suport del dissipador', cpu.socket, `La fitxa del dissipador no esmenta ${cpu.socket}. Comprova si el fabricant en ven el kit de muntatge.`, ['cooler','cpu']);
   const ffOk = FF_RANK[m.ff] <= FF_RANK[c.ff];
-  add('ff', ffOk ? 'ok' : 'crit', 'Format de placa', m.ff, ffOk ? `La caixa admet fins a ${c.ff}.` : `La caixa només admet fins a ${c.ff}; la placa és ${m.ff}.`, ['mobo','case']);
+  add('ff', ffOk ? 'ok' : 'crit', 'Format de placa', m.ff, ffOk ? `La caixa admet plaques ${boards(c)}.` : `La caixa només admet fins a ${c.ff}; la placa és ${m.ff}.`, ['mobo','case']);
   const radF = p.rad && p.rad.mount === 'front', gpuWhy = p.gpuMax < c.maxGpu ? (radF ? ' amb el radiador al davant' : ` amb la font a «${p.pos.n}»`) : '';
   if (g.none) add('igpu', hasIgpu(cpu) ? 'ok' : 'crit', 'Sortida de vídeo', hasIgpu(cpu) ? 'Integrada' : 'Cap', hasIgpu(cpu) ? 'El processador porta gràfics integrats: connecta la pantalla a la placa base.' : `${cpu.name} no porta gràfics integrats: sense una gràfica dedicada no hi haurà imatge.`, ['gpu','cpu']);
   else {

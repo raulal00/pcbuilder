@@ -519,6 +519,7 @@ function createScene(canvas, labelsEl, hooks) {
     // Safata amb finestra per al suport del dissipador i passacables
     const wall = p.pos.wall,
       U = p.unit,
+      atRear = ['floor', 'roof', 'rear'].includes(wall) && !p.pos.cross, // la font toca la paret del darrere
       sideish = wall === 'side' || wall === 'front';
     const xt = sideish && p.pos.z !== 'glass' ? Math.max(p.bx1 + 1, Math.min(U.x0 - 3, xf)) : xf; // la safata s'acaba on comença la font
     const sh = new T3.Shape();
@@ -575,7 +576,7 @@ function createScene(canvas, labelsEl, hooks) {
       const y = sTop - 20.3 * (i + 1);
       if (y > p.floorY + 3) rh(p.pcbZ + 6, y, 112, 14);
     }
-    if (['floor', 'roof', 'rear'].includes(wall)) rh(U.z0 + 5, U.y0 + 5, U.z1 - U.z0 - 10, U.y1 - U.y0 - 10);
+    if (atRear) rh(U.z0 + 5, U.y0 + 5, U.z1 - U.z0 - 10, U.y1 - U.y0 - 10);
     else rh(6, p.iecY - 14, 28, 26);
     const rg = new T3.ExtrudeGeometry(rs, { depth: 1.4, bevelEnabled: false, curveSegments: 24 });
     rg.rotateY(-Math.PI / 2); // (z,y) → pla del darrere
@@ -630,7 +631,7 @@ function createScene(canvas, labelsEl, hooks) {
       rbox(part.base, x, 3, z, 40, c.feet - 2, 20, 6, foot, 'y');
       box(part.base, x + 5, 0, z + 4, 30, 3.2, 12, rubber);
     });
-    if (!['floor', 'roof', 'rear'].includes(wall)) box(part.base, -1, p.iecY - 13, 7, 14, 24, 26, mat(0x0d0e10, { rough: 0.6 })); // endoll posterior amb allargador
+    if (!atRear) box(part.base, -1, p.iecY - 13, 7, 14, 24, 26, mat(0x0d0e10, { rough: 0.6 })); // endoll posterior amb allargador
     // Panell dret, amb reixa davant del ventilador de la font
     const rp = new T3.Shape();
     rp.moveTo(2, y0);
@@ -1348,7 +1349,7 @@ function createScene(canvas, labelsEl, hooks) {
     box(o, -L / 2 - 2.4, 14, -w / 2 + 8, 3, 9, 16, conn);
     // Etiqueta a la cara que es veu des del vidre, si no hi ha el ventilador
     const c = [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
-    if (b.face[2] !== 1) decal(g, `${p.ps.watt} W`, Math.min((b.x1 - b.x0) * 0.7, 96), 15, c[0], c[1], b.z1 + 0.5);
+    if (b.face[2] !== 1 && !p.pos.cross) decal(g, `${p.ps.watt} W`, Math.min((b.x1 - b.x0) * 0.7, 96), 15, c[0], c[1], b.z1 + 0.5);
     // Marc de fixació de les posicions penjades
     if (b.out[1] < 0) {
       const st = mat(0x8e9298, { rough: 0.35, metal: 0.85 }),
@@ -1623,7 +1624,7 @@ function createScene(canvas, labelsEl, hooks) {
     root.traverse(o => {
       if (o.isMesh && o.material.emissive) o.material.userData.e = [o.material.emissive.getHex(), o.material.emissiveIntensity];
     });
-    EXPLODE.psu = { floor: [-40, -80, 200], roof: [0, 170, 0], rear: [0, 0, -250], side: [0, 0, -230], front: [170, 0, 0] }[p.pos.wall];
+    EXPLODE.psu = { floor: p.pos.cross ? [60, -60, 200] : [-40, -80, 200], roof: [0, 170, 0], rear: [0, 0, -250], side: [0, 0, -230], front: [170, 0, 0] }[p.pos.wall];
     if (p.pos.wall === 'front') EXPLODE.front = [330, 0, 0];
     else EXPLODE.front = [200, 0, 0];
     EXPLODE.shroud = p.c.roof ? [0, 60, 300] : [0, -60, 300];

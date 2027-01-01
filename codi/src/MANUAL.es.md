@@ -1,6 +1,6 @@
 # PC Builder 3D · Guía de mantenimiento
 
-Versión 7.1 · 31/12/2026
+Versión 7.2 · 1/1/2027
 
 Esta guía explica cómo ampliar la base de datos y cómo tocar el programa sin romperlo.
 
@@ -105,7 +105,7 @@ Las medidas están en mm, la potencia en W y el ruido en dB(A). Los límites son
 | Campo | Qué es | Valores |
 |---|---|---|
 | `ff` | Placa más grande que entra | ATX, mATX, ITX |
-| `kind` | Dónde va la fuente | 1 bajo el carenado, 2 cámara trasera |
+| `kind` | Dónde va la fuente | 1 bajo el carenado y detrás, 2 cámara trasera, 3 bajo el carenado y delante, 4 colgada delante y al lado de la placa, 5 en el techo |
 | `L` `W` `H` | Fondo, anchura, altura | 300–660, 150–360, 240–660 |
 | `maxGpu` | Gráfica más larga, **sin** radiador delante | 200–560 |
 | `maxCool` | Disipador más alto | 50–220 |
@@ -146,7 +146,7 @@ Las medidas están en mm, la potencia en W y el ruido en dB(A). Los límites son
 Una pieza por línea, con los campos separados por `|`. El primer campo es la posición de la marca dentro de la lista `t` del mismo bloque, empezando por 0.
 
 ```
-case     marca|modelo|ff|L|W|H|maxGpu|maxCool|maxPsu (0 = no publicado)|kind|front|light|btf|b35|b25 (vacíos = no consta)
+case     marca|modelo|ff (ATX+ si admite E-ATX)|L|W|H|maxGpu|maxCool|maxPsu (0 = no publicado)|kind|front|light|btf|b35|b25 (vacíos = no consta)
 mobo     marca|modelo|ff|zócalo (0 AM5, 1 LGA1851, 2 AM4, 3 LGA1700)|ddr|slots|btf|ranuras M.2|puertos SATA (vacío = no consta)|reservado|light|1 si las ranuras se han recortado
 cpu      nombre completo|zócalo|núcleos|ppt|rth|game|work
 gpu      marca|modelo|chip (posición en t[1])|L|ranuras|tgp|ventiladores|plug|vram|light
@@ -164,6 +164,8 @@ Después de añadir líneas, **súmalas a `DB.n`**. Si no cuadra, la comprobaci�
 El identificador sale del nombre. Por eso, **si cambias el nombre de una pieza publicada, los montajes guardados que la usaban dejarán de encontrarla** y pasarán a la pieza por defecto.
 
 Para rehacer toda la base desde una versión nueva de BuildCores OpenDB: clona su repositorio y ejecuta `python3 eines/importa.py ruta/open-db`. Vuelve a escribir `src/db.js` con la versión y el recuento ya puestos. Después, pasa `node test.mjs`.
+
+**Dónde va la fuente en las cajas importadas.** OpenDB no lo dice: se deduce del tamaño y la caja sale con «Por confirmar». Si confirmas una, añádela a `CASE_REF` (`src/expand.js`) con la dirección de donde lo has sacado. Si no sigue la regla, añádela también a `esp` (`eines/importa.py`) con su `kind`; si ningún `kind` encaja, exclúyela en la línea «disposició» o hazla a mano en `compact.js`.
 
 **Conexiones y referencias.** Cada línea acaba con cuatro columnas: `conexiones|referencia|ASIN|EAN en base 36`. Las conexiones son letras con un valor, separadas por `;` (la lista está en `links.js`). Si la ficha no da un dato, queda vacío y no se comprueba. Las referencias que salen en más de una ficha se descartan. Para las piezas revisadas a mano, `src/revisades.json` dice a qué ficha de OpenDB corresponden.
 
@@ -320,6 +322,7 @@ El programa abre proyectos de todas las versiones anteriores: `sanitize()` relle
 
 ## 13. Historial
 
+- **7.2** · Revisión de la posición de la fuente y de las placas de todas las cajas. Corregidas la CH160 PLUS (según el manual), las Lancool 207, las HS01 y HS02 y la Torrent Compact. Recuperado «Mini» en el nombre de las cajas que lo llevan. Retiradas las que tienen una disposición que no se ha podido confirmar. Las posiciones deducidas salen marcadas «Por confirmar».
 - **7.1** · Comprueba los cables de la fuente, la memoria máxima, los conectores de ventilador y el USB-C del frontal. Ficha de conexiones con referencia y EAN, que también se pueden buscar y emparejan la lista de precios. Lista «Necesitarás aparte» y «Ya la tengo».
 - **7.0** · Navegación nueva: cuatro apartados (Monta, Revisa, Precio, Guarda) y una página para cada pieza, con «volver». Buscador que entiende medidas, precios y características, y corrige erratas. Base de 9.600 piezas, con generaciones anteriores de gráficas y procesadores, que se pueden elegir pero no se recomiendan. Aspecto nuevo.
 - **6.4** · Compartir con enlace y código QR, también en la ficha del cliente. Instalable en el móvil y el PC, y abre sin conexión. Notas de BIOS, Wi-Fi y velocidad de memoria. Aviso cuando un precio supera mucho el PVP. Primer ejemplo compacto y asequible. 20 piezas más con las medidas del fabricante.
@@ -378,7 +381,7 @@ Al abrirse, y cada hora si queda abierto, el programa busca novedades. Usa la ú
 { "format": 1,
   "versio": "2027.1.15",
   "dataPreus": "15/1/2027",
-  "programa": { "versio": "7.1", "url": "" },
+  "programa": { "versio": "7.2", "url": "" },
   "peces": [ { "tipus": "mobo", "nom": "MSI PRO B850M-A WIFI", "ff": "mATX", "socket": "AM5",
                "ddr": 5, "slots": 4, "m2s": "54", "sata": 4, "preu": 139.9, "botiga": "PcComponentes",
                "font": "https://…" } ],

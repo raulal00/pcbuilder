@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const KEY = 'pcbuilder3d.v2',
-    VERSION = '7.1';
+    VERSION = '7.2';
   const MANUAL = /*MANUAL*/; // guia de manteniment, també dins del ZIP del projecte
   // Botó (i): obre l'explicació INFO[k]
   const I = k => `<button type="button" class="i" data-act="info" data-v="${k}" aria-label="Què és: ${INFO[k] ? INFO[k][0] : k}">i</button>`;
@@ -296,7 +296,7 @@
   const dec = v => String(v).replace('.', ',');
   const spec = (r, o) =>
     ({
-      case: () => `${o.ff} · ${dec(o.L)} × ${dec(o.W)} × ${dec(o.H)} mm · ${dec(((o.L * o.W * o.H) / 1e6).toFixed(1))} L · gràfica fins a ${o.maxGpu} mm${o.gpuOpen ? `, ${o.gpuOpen} sense ventiladors al davant` : ''}`,
+      case: () => `Plaques ${boards(o)} · ${dec(o.L)} × ${dec(o.W)} × ${dec(o.H)} mm · ${dec(((o.L * o.W * o.H) / 1e6).toFixed(1))} L · gràfica fins a ${o.maxGpu} mm${o.gpuOpen ? `, ${o.gpuOpen} sense ventiladors al davant` : ''}`,
       mobo: () => `${o.ff} · ${o.socket} · DDR${o.ddr} · ${o.m2 ? `${o.m2} M.2` : `${o.slots} ranures`} · ${o.sata} SATA${o.btf ? ' · connectors posteriors' : ''}`,
       cpu: () => `${o.socket} · ${o.cores} nuclis · ${o.ppt} W`,
       cooler: () =>
@@ -363,7 +363,7 @@
   const FACET = {
     case: [
       ['Estil', { low: 'mATX baixa, com la CH260', itx: 'Mini-ITX', sff: 'Mini-ITX amb riser', tower: 'Torre' }, (x, v) => caseStyle(x) === v],
-      ['Placa', { ATX: 'ATX', mATX: 'mATX', ITX: 'Mini-ITX' }, eq('ff')],
+      ['Placa més gran', { ATX: 'ATX', mATX: 'mATX', ITX: 'Mini-ITX' }, eq('ff')],
       [
         'Font',
         { floor: 'Sota el faldó', rear: 'Cambra posterior', side: 'Al costat de la placa', front: 'Davant', roof: 'Al sostre' },
@@ -471,7 +471,7 @@
   const FORM = {
     case: [
       ['ff', 'Placa més gran que hi entra', S({ ATX: 'ATX', mATX: 'mATX', ITX: 'Mini-ITX' })],
-      ['kind', 'On va la font', S({ 1: 'Sota el faldó', 2: 'Cambra posterior' })],
+      ['kind', 'On va la font', S({ 1: 'Sota el faldó, al darrere', 2: 'Cambra posterior', 3: 'Sota el faldó, al davant', 4: 'Penjada al davant, al costat de la placa', 5: 'Al sostre' })],
       ['L', 'Fons (mm)', N(300, 660, 460)],
       ['W', 'Amplada (mm)', N(150, 360, 230)],
       ['H', 'Alçada (mm)', N(240, 660, 480)],
@@ -801,7 +801,7 @@
         : ''
     }
     <div class="row"><button type="button" class="btn" data-act="seepsu">Mostra-la en 3D</button></div>
-    ${c.psuRef ? `<p class="note" style="margin-top:12px">Dades: <a href="${esc(c.psuRef[1])}" target="_blank" rel="noopener">${esc(c.psuRef[0])}</a>${c.ext ? ". La posició s'ha deduït de les mides" : ''}</p>` : ''}</div>`;
+    ${c.psuRef ? `<p class="note" style="margin-top:12px">Dades: <a href="${esc(c.psuRef[1])}" target="_blank" rel="noopener">${esc(c.psuRef[0])}</a>${c.ext ? '. Les mides dels marges són aproximades' : ''}</p>` : ''}</div>`;
   }
   // Ventilació: una targeta per a cada ancoratge que la caixa té de veritat
   function ventBlock() {

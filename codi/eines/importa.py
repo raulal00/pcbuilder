@@ -57,6 +57,8 @@ for x in load('PCCase'):
     if b not in KB or not d: continue
     n0=m['name']; D,W,H=(num(d.get(k)) for k in('depth','width','height'))
     if not(D and W and H): continue
+    # Placa girada, caixes obertes o font en un lloc que no s'ha pogut confirmar: val més no tenir-les que tenir-les malament
+    if re.search(r'\bALTA F[12]\b|\bRV05|Xhuttle|Core P\d|ModFree|QUBE 540|LUCA L70|Cronox',n0,re.I): why['disposició']+=1; continue
     if re.search(r'rack|mount|htpc|open|frame(?! 4)|bench|\bcte\b|the tower|tower \d|node 804|cube|inverted|dual[- ]system|raven|ft0|lucid|theta|\bmod\b|core x|bundle|with.*psu|\bw/.*psu',n0,re.I) and 'FRAME 4000' not in n0: why['tipus']+=1; continue
     if D<W: D,W=W,D   # registres amb fons i amplada intercanviats
     ff=x.get('form_factor') or ''; sup=x.get('supported_motherboard_form_factors') or []
@@ -67,18 +69,24 @@ for x in load('PCCase'):
     if not(330<=D<=660 and 180<=W<=345 and 330<=H<=660): why['mides']+=1; continue
     fm=x.get('supported_power_supply_form_factors') or []
     if fm and 'ATX' not in fm: why['fmt']+=1; continue
-    if W>=285 or (W>=265 and sh is False):
+    # Models que no segueixen la regla de la mida. 3: a baix i al davant · 4: penjada al davant, al costat de la placa · 5: al sostre
+    esp=next((k for rx,k in ((r'Lancool 207',3),(r'\bHS0[12]\b',4),(r'Torrent Compact',5)) if re.search(rx,n0,re.I)),0)
+    if esp: kind=esp
+    elif W>=285 or (W>=265 and sh is False):
         if W-c<106 or H<(385 if f=='ATX' else 330) or H>535: why['dual']+=1; continue
         kind=2
     else:
         if H<(441 if f=='ATX' else 384) or sh is False or W>262: why['ambigua']+=1; continue
         kind=1
     if not p and not sh and yr(x)<2020 and not ver(x): why['pobre']+=1; continue
-    n=clean(n0,b,r'\b(e?-?atx|micro|mini|mid|full|matx|m-atx|computer case|pc case|gaming case|case\b|desktop|chassis)[ -]?',(r'\btempered glass\b.*',r'\bwith\b.*',r'\bTG\b.*',r'\bw/.*',r'\bside panel\b.*',r'\b(light|dark|clear) tint\b',r'\bsolid\b',r'\bwindow\b',r'\bA?-?RGB\b',r'\bAmbience\b',r'\bEdition\b',r'\bmid-?$'))
-    n=re.sub(r'\b(iCUE LINK|iCUE)\s*','',n).strip()
+    n1=re.sub(r'Brushed Alumin(um|ium).*|\bDual Chamber\b|CS-HYTE\S*|(?<=XL)-[AWX]\b','',n0)
+    # «Mini» és part del nom (Pop Mini, Vector V100 Mini) si no va amb el format o la mena de caixa
+    n1=re.sub(r'\bmini\b(?!\s*[-/]?\s*(e?-?atx|itx|tower|case|desktop|chassis|micro|m-?atx|dtx))','Mlni',n1,flags=re.I)
+    n=clean(n1,b,r'\b(e?-?atx|micro|mini|mid|full|matx|m-atx|computer case|pc case|gaming case|case\b|desktop|chassis)[ -]?',(r'\btempered glass\b.*',r'\bwith\b.*',r'\bTG\b.*',r'\bw/.*',r'\bside panel\b.*',r'\b(light|dark|clear) tint\b',r'\bsolid\b',r'\bwindow\b',r'\bA?-?RGB\b',r'\bAmbience\b',r'\bEdition\b',r'\bmid-?$'))
+    n=re.sub(r'\b(iCUE LINK|iCUE)\s*','',n).replace('Mlni','Mini'); n=re.sub(r'\s(WH|BK|—|–)$','',n).strip(' —–-')
     if len(n)<2 or len(n)>36: continue
     st='w' if re.search('wood|walnut|oak|heritage|bamboo',n0,re.I) else 'g' if kind==2 or re.search(r'pano|view|vista|glass front|crystal|aqua|prism|\bLX\b|vision|duo|king|xt view',n0,re.I) else 'm' if re.search('mesh|air|flow|lancool|torrent|performance',n0,re.I) else 'p'
-    rows.append(Row([b,n,f,round(D),round(W),round(H),round(g),round(c),round(p) if p and 130<=p<=400 else 0,kind,st,dark(x,n0),1 if x.get('supports_rear_connecting_motherboard') else 0,yr(x),ver(x),*bays(x)],x))
+    rows.append(Row([b,n,f+('+' if 'EATX' in sup else ''),round(D),round(W),round(H),round(g),round(c),round(p) if p and 130<=p<=400 else 0,kind,st,dark(x,n0),1 if x.get('supports_rear_connecting_motherboard') else 0,yr(x),ver(x),*bays(x)],x))
 rows=dedupe(rows,lambda r:(r[0],r[1].lower()),lambda r:(bool(r[8]),r[14],r[13],-r[11]))
 OUT['case']=[r[:13]+r[15:17] for r in sorted(rows,key=lambda r:(r[0].lower(),r[1].lower()))]; REP['case']=why
 # ---------- plaques ----------

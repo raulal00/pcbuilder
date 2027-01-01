@@ -163,7 +163,7 @@ function mainPage() {
     <div class="grp">
       ${row('place', 'vent', 'vent', 'Ventilació', `${n} ${n === 1 ? 'ventilador' : 'ventiladors'}, ${t.noise} dB`, '')}
       ${row('place', 'disks', 'disks', 'SSD i discos', `${P.drives.length} ${P.drives.length === 1 ? 'unitat' : 'unitats'}, ${tbText(P.dr.tb)}`, P.drives.some(d => !d.ok) ? '<span class="tag crit">No hi cap</span>' : '')}
-      ${row('place', 'psu', 'psu', 'Lloc de la font', esc(P.pos.n), '')}
+      ${row('place', 'psu', 'psu', 'Lloc de la font', esc(P.pos.n), P.c.posEst ? '<span class="tag info">Per confirmar</span>' : '')}
       ${row('place', 'space', 'space', 'On anirà', state.space.on ? esc(spaceText()) : 'Comprova si cap al teu espai', sp ? `<span class="tag ${sp.level}">${esc(sp.value)}</span>` : '')}
     </div>
     <p class="note crd">${CREDIT()}</p>`;

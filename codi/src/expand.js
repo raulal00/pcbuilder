@@ -14,19 +14,34 @@ const isOld = (r, x) => r === 'gpu' ? /^(RTX [23]0|GTX|RX [56]|Arc A)/.test(x.sh
 const PSU_EFF = { b:.85, s:.87, g:.9, p:.92, t:.94, '':.86 };
 const EFF_NAME = { b:'Bronze', s:'Silver', g:'Gold', p:'Platinum', t:'Titanium', '':'' };
 const n1 = v => String(Math.round(v*10)/10).replace('.', ',');
+// On s'ha confirmat la posició de la font de caixes importades: [com comença el nom, font, adreça]
+const CASE_REF = [
+  ['Lian Li Lancool 207', 'Lian Li: fitxa de la Lancool 207', 'https://lian-li.com/product/lancool-207/'],
+  ['Montech HS01', 'Gamers Nexus: anàlisi de la HS01', 'https://gamersnexus.net/cases/montech-hs01-pro-hs02-pro-case-review-thermal-benchmarks-build-quality-noise'],
+  ['Montech HS02', 'Gamers Nexus: anàlisi de la HS02', 'https://gamersnexus.net/cases/montech-hs01-pro-hs02-pro-case-review-thermal-benchmarks-build-quality-noise'],
+  ['HAVN BF 360', 'Caseking: fitxa de la BF 360 Flow', 'https://www.caseking.de/en/havn-bf-360-flow-solid-pc-case-midi-tower-e-atx-black/GEHV-028.html'],
+  ['ASUS Prime AP202', 'Caseking: fitxa de la Prime AP202', 'https://www.caseking.de/en/asus-prime-ap202-argb-pc-case-mid-tower-matx-argb-tempered-glass-white/GEAS-060.html'],
+  ['Lian Li Vector V100 Mini', 'Caseking: fitxa de la Vector V100 Mini', 'https://www.caseking.de/en/lian-li-vector-v100-mini-pc-case-micro-atx-tempered-glass-black/GELI-989.html'],
+  ['darkFlash Floatron F1', 'darkFlash: fitxa de la Floatron F1', 'https://darkflash.com/product/floatron-f1']
+];
 const MK = {
   // kind 1: font sota el faldó · kind 2: font a la cambra posterior
   case(o) {
-    const dual = o.kind === 2, mh = { ATX:305, mATX:244, ITX:170 }[o.ff], feet = dual ? 15 : 20, inner = o.H - 10 - feet - 1.5, glass = o.front === 'g', rearIn = 20;
-    const shroud = dual ? 0 : Math.round(Math.max(90, Math.min(105, inner - mh - 14))), topGap = Math.round(dual ? Math.max(18, Math.min(62, inner - mh - 55)) : Math.max(8, Math.min(60, inner - shroud - mh - 6)));
-    const tl = o.L - rearIn - 28, nT = tl >= 366 ? 3 : 2, nF = inner - shroud - 10 >= 368 ? 3 : 2, side = dual || glass, bySize = (len, list) => list.filter(s => len >= { 240:282, 280:322, 360:402 }[s]);
-    const rad = { top:bySize(tl, [240,280,360]) }; if (side) rad.side = nF === 3 ? [240,280,360] : [240]; else rad.front = nF === 3 ? [240,280,360] : [240,280];
-    const max = o.maxPsu || (dual ? 200 : 180), id = o.id;
-    PSU_POS[id] = dual ? [{ id:'rear', n:'Cambra posterior', wall:'rear', y0:27, fan:['out'], max:{ ATX:max }, tip:'Darrere la safata, a baix. Posició deduïda de l\'amplada de la caixa: confirma-la al manual.' }]
-      : [{ id:'floor', n:'Sota el faldó', wall:'floor', fan:['out','in'], max:{ ATX:max }, tip:'A baix i al darrere. Posició deduïda de l\'alçada de la caixa: confirma-la al manual.' }];
-    return { id, name:o.name, b:o.b, ff:o.ff, L:o.L, W:o.W, H:o.H, maxGpu:o.maxGpu, gpuFrontRad:Math.min(o.maxGpu - 27, o.L - 28 - 55), maxCool:o.maxCool, shroud, feet, topGap, rearIn, fanX:Math.min(0, o.L - 28 - o.maxGpu - 30),
-      fans:{ front:side ? 0 : nF, rear:1, top:nT, bottom:dual ? 3 : 0, side:side ? nF : 0 }, rad, vent:{ ...(side ? { side:{ 120:nF, 140:2 } } : { front:{ 120:nF, 140:inner - 10 >= 430 ? 3 : 2 } }), top:{ 120:nT, 140:2 }, rear:{ 120:1 }, ...(dual ? { bottom:{ 120:3, 140:2 } } : {}) }, front:{ w:'wood', g:'glass', m:'mesh', p:'plain' }[o.front] || 'mesh', air:{ w:1, m:1, g:.88, p:.85 }[o.front] || 1, color:o.light ? 0xe4e4e0 : 0x1a1b1e, btf:!!o.btf, kind:o.kind, bays:{ big:o.b35 ?? (dual ? 2 : 1), small:o.b25 ?? 2 }, softPsu:!o.maxPsu, psuRef:o.custom ? null : OPENDB,
-      est:['on van els ventiladors i els radiadors', 'la posició exacta de la placa i la font', ...(o.b35 === undefined ? ['els llocs de disc'] : []), ...(o.maxPsu ? [] : ['la llargada màxima de la font'])] };
+    const k = o.kind || 1, dual = k === 2, hung = k === 4, roof = k === 5 ? 92 : 0, mh = { ATX:305, mATX:244, ITX:170 }[o.ff], feet = dual ? 15 : 20, inner = o.H - 10 - feet - 1.5, glass = o.front === 'g', rearIn = 20;
+    const shroud = dual || hung || roof ? 0 : Math.round(Math.max(90, Math.min(105, inner - mh - 14))), topGap = Math.round(roof ? 6 : hung ? Math.min(56, inner - mh - 60) : dual ? Math.max(18, Math.min(62, inner - mh - 55)) : Math.max(8, Math.min(60, inner - shroud - mh - 6)));
+    const tl = o.L - rearIn - 28, nT = tl >= 366 ? 3 : 2, nF = k === 3 ? 2 : inner - shroud - 10 >= 368 ? 3 : 2, side = dual || glass && k === 1, bySize = (len, list) => list.filter(s => len >= { 240:282, 280:322, 360:402 }[s]);
+    const rad = roof ? {} : { top:bySize(tl, [240,280,360]) }; if (side) rad.side = nF === 3 ? [240,280,360] : [240]; else if (k === 1 || roof) rad.front = nF === 3 ? [240,280,360] : [240,280];
+    const max = o.maxPsu || (dual ? 200 : 180), id = o.id, ref = CASE_REF.find(r => o.name.startsWith(r[0])), sure = t => ref || o.custom ? t : `${t} Posició deduïda: confirma-la al manual abans de comprar.`;
+    PSU_POS[id] = [dual ? { id:'rear', n:'Cambra posterior', wall:'rear', y0:27, fan:['out'], max:{ ATX:max }, tip:sure('Darrere la safata, a baix.') }
+      : k === 3 ? { id:'ffloor', n:'Sota el faldó, al davant', wall:'floor', cross:true, fan:['out','in'], max:{ ATX:max }, tip:'De través i al davant, amb els cables cap al panell dret. Al lloc de sempre hi ha dos ventiladors que refreden la gràfica.' }
+      : hung ? { id:'hang', n:'Al davant, al costat de la placa', wall:'side', x0:o.L - 162 - rearIn, y1:o.H - 30, fan:['out','in'], max:{ ATX:max, SFX:100, 'SFX-L':130 }, tip:'Penja del sostre, al davant. Ocupa el lloc dels ventiladors davanters de dalt. L\'orientació del ventilador és aproximada.' }
+      : roof ? { id:'roof', n:'Al sostre', wall:'roof', fan:['in'], max:{ ATX:max }, tip:'Com a la Torrent gran: a dalt i mirant avall, amb tot el terra lliure.' }
+      : { id:'floor', n:'Sota el faldó', wall:'floor', fan:['out','in'], max:{ ATX:max }, tip:sure('A baix i al darrere.') }];
+    const vF = side ? { side:{ 120:nF, 140:2 } } : { front:{ 120:hung ? 2 : nF, 140:inner - 10 >= 430 && k === 1 ? 3 : 2, ...(roof ? { 180:2 } : null) } };
+    return { id, name:o.name, b:o.b, ff:o.ff, ...(o.eatx ? { eatx:true } : null), L:o.L, W:o.W, H:o.H, maxGpu:o.maxGpu, gpuFrontRad:Math.min(o.maxGpu - 27, o.L - 28 - 55), maxCool:o.maxCool, shroud, ...(roof ? { roof, std:['front','rear'] } : null), ...(k === 3 ? { botY:'recess', botX:150 } : null), ...(hung ? { frontLow:true } : null), feet, topGap, rearIn, fanX:Math.min(0, o.L - 28 - o.maxGpu - 30),
+      fans:{ front:side ? 0 : nF, rear:1, top:roof ? 0 : nT, bottom:dual || hung ? 3 : k === 1 ? 0 : 2, side:side ? nF : 0 }, rad, vent:{ ...vF, ...(roof ? null : { top:{ 120:nT, 140:2 } }), rear:{ 120:1 }, ...(dual || hung ? { bottom:{ 120:3, 140:2 } } : k === 3 ? { bottom:{ 120:2 } } : roof ? { bottom:{ 120:2, 140:2 } } : null) }, front:{ w:'wood', g:'glass', m:'mesh', p:'plain' }[o.front] || 'mesh', air:{ w:1, m:1, g:.88, p:.85 }[o.front] || 1, color:o.light ? 0xe4e4e0 : 0x1a1b1e, btf:!!o.btf, kind:o.kind, bays:{ big:o.b35 ?? (dual ? 2 : 1), small:o.b25 ?? 2 }, softPsu:!o.maxPsu, psuRef:o.custom ? null : OPENDB,
+      ...(ref ? { psuRef:ref.slice(1) } : o.custom ? null : { posEst:true }),
+      est:['on van els ventiladors i els radiadors', ref ? 'la mida exacta de cada marge' : 'la posició exacta de la placa i la font', ...(o.b35 === undefined ? ['els llocs de disc'] : []), ...(o.maxPsu ? [] : ['la llargada màxima de la font'])] };
   },
   mobo(o) {
     const top = o.gen || 4, m2s = o.m2s || Array.from({ length:o.m2 || 0 }, (_, i) => i ? Math.min(4, top) : top);
@@ -77,7 +92,7 @@ function readLink(r, x, a) {
 {
   const seen = new Set(), uid = t => { let id = 'o-' + slugId(t), k = 2; while (seen.has(id)) id = `o-${slugId(t)}-${k++}`; seen.add(id); return id; };
   const rows = (k, f) => { const { t, r } = DB[k], B = t[0]; CATALOG[k].push(...(r ? r.split('\n') : []).map(l => { const a = l.split('|'); const o = f(a, B && k !== 'cpu' ? B[a[0]] : null, i => +a[i], t); o.id = uid(o.name + (o.key || '')); delete o.key; const x = MK[k](o); x.ext = true; readLink(k, x, a.slice(-4)); return x; })); };
-  rows('case', (a, b, n) => ({ b, name:`${b} ${a[1]}`, ff:a[2], L:n(3), W:n(4), H:n(5), maxGpu:n(6), maxCool:n(7), maxPsu:n(8), kind:n(9), front:a[10], light:n(11), btf:n(12), b35:a[13] ? n(13) : undefined, b25:a[14] ? n(14) : undefined }));
+  rows('case', (a, b, n) => ({ b, name:`${b} ${a[1]}`, ff:a[2].replace('+', ''), eatx:a[2].endsWith('+'), L:n(3), W:n(4), H:n(5), maxGpu:n(6), maxCool:n(7), maxPsu:n(8), kind:n(9), front:a[10], light:n(11), btf:n(12), b35:a[13] ? n(13) : undefined, b25:a[14] ? n(14) : undefined }));
   rows('mobo', (a, b, n) => ({ b, name:`${b} ${a[1]}`, ff:a[2], socket:SOCKETS[a[3]], ddr:n(4), slots:n(5), btf:n(6), m2s:[...a[7]].map(Number), sata:a[8] ? n(8) : undefined, cut:a[11] === '1', light:n(10) }));
   rows('cpu', (a, b, n) => ({ b:a[0].split(' ')[0], name:a[0], socket:SOCKETS[a[1]], cores:n(2), ppt:n(3), rth:n(4), game:n(5), work:n(6) }));
   rows('gpu', (a, b, n, t) => ({ b, chip:t[1][a[2]], name:`${b} ${a[1]} ${t[1][a[2]]}`, key:a[8], L:n(3), slots:n(4), tgp:n(5), fans:n(6), plug:a[7], vram:n(8), light:n(9) }));
