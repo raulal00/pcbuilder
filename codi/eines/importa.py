@@ -1,4 +1,6 @@
 """Importa un subconjunt de BuildCores OpenDB -> src/db.js (CC BY-NC-SA 4.0)."""
+import sys; sys.path.insert(0,__import__("os").path.dirname(__import__("os").path.abspath(__file__)))
+from darrere import darrere
 import json,glob,re,collections,sys,os
 AQUI=os.path.dirname(os.path.abspath(__file__))
 if len(sys.argv)<2: sys.exit('Us: python3 eines/importa.py <carpeta open-db de BuildCores>')
@@ -349,7 +351,7 @@ def io(k,x,n0):
         mx=num((x.get('memory') or {}).get('max')); back=[str(p) for p in x.get('back_panel_ports') or []]; bt=' '.join(back)
         if mx and mx>=32: o.append(f'm{int(mx)}')
         w=str(x.get('wireless_networking') or ''); q=re.search(r'wi-?fi ?(\d)\s*(E\b)?',w+' '+n0,re.I)
-        has=q or (w and not re.search('none|^no$',w,re.I)) or re.search(r'wi-?fi|wireless|\bax\b|\bac\b|\bbe\b',n0,re.I) or re.search(r'antenn|\d ?x ?wi-?fi|^wi-?fi',bt,re.I)
+        has=q or (w and not re.search('none|^no$',w,re.I)) or re.search(r'wi-?fi|wireless|\bax\b|\bac\b|\bbe\b',n0,re.I) or re.search(r'antenna(?! mount)|\d ?x ?wi-?fi|^wi-?fi',bt,re.I)
         if q and q.group(1) in '4567': o.append(f"w{q.group(1)}{'E' if q.group(2) else ''}")
         elif has: o.append('w')
         elif len(back)>=6: o.append('w0')
@@ -369,6 +371,11 @@ def io(k,x,n0):
                 elif re.search(r'display ?port',p,re.I): a.append(((re.match(r'(\d)',p) or [0,1])[1],'d'))
             v=outs(x,a); 
             if v: o.append(v)
+        r=darrere(back)
+        if r: o.append('b'+r)
+        # Ranures PCIe: llargues i curtes
+        ps=[q for q in x.get('pcie_slots') or [] if num(q.get('quantity')) and num(q.get('lanes'))]; nl=int(sum(q['quantity'] for q in ps if q['lanes']>=4)); nc=int(sum(q['quantity'] for q in ps if q['lanes']<4))
+        if 0<nl<=5 and nc<=5 and nl+nc<=7: o.append(f'q{nl},{nc}')
     elif k=='psu':
         c=x.get('connectors') or {}
         if num(c.get('eps_8_pin')): o.append(f"e{int(c['eps_8_pin'])}")

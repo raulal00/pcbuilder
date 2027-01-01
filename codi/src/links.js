@@ -2,9 +2,11 @@
    Connexions i referències. Cada línia de db.js acaba amb «connexions|referència|ASIN|EAN»; les peces
    revisades a mà les tenen a DB.x. Només s'hi posa el que la fitxa diu: si falta una dada, no es comprova.
    m memòria màxima (GB) · w Wi-Fi (0 = no en porta) · n xarxa (Gb/s) · f BIOS sense processador · h capçals de ventilador
-   e connectors EPS · c USB-C intern o frontal · v sortides HDMI,DisplayPort · p PCIe de 8 pins · s SATA · m tipus de cablejat · x perfils
+   b ports del darrere (rear.js) · q ranures PCIe llargues,curtes · e connectors EPS · c USB-C intern o frontal · v sortides HDMI,DisplayPort · p PCIe de 8 pins · s SATA · m tipus de cablejat · x perfils
    ------------------------------------------------------------ */
-const hasWifi = m => m.io && m.io.w !== undefined ? m.io.w !== '0' : /wi-?fi|wireless|\bax\b|\bac\b|\bbe\b|\bW[67]?E?$/i.test(m.name) || WIFI.has(m.id) || null;
+// Sèries en què tots els models en porten encara que el nom no ho digui
+const WIFI_SERIE = /\bTaichi\b|-ITX\/TB\d|X570 Creator|Strix .*[A-Z]\d{3}-I\b|X370 ROG Strix -I|Strix B450-E\b|Z490-E ROG Strix|ROG .*Maximus|(Z[4-9]90|X570|B550) Aorus Master|(X570|Z[45]90I?|Z[78]90I) Aorus Ultra|B650E Aorus Tachyon|[BZ][678][69]0I Aorus Pro|Z590I Vision|MEG (X570|Z\d90)|(X570|Z\d90) MEG/i;
+const hasWifi = m => m.io && m.io.w !== undefined ? m.io.w !== '0' : /wi-?fi|wireless|\bax\b|\bac\b|\bbe\b|\bW[67]?E?$/i.test(m.name) || WIFI_SERIE.test(m.name) || WIFI.has(m.id) || null;
 // Connectors PCIe de 8 pins que gasta una gràfica: els seus, o els de l'adaptador si la font no té 12V-2x6
 const pcieNeed = (g, ps) => g.none || g.noPlug ? 0 : g.plug === '12V-2x6' ? (ps.hp === 1 ? 0 : g.tgp > 450 ? 4 : g.tgp > 300 ? 3 : 2) : +(String(g.plug).match(/^(\d)/) || [0, 1])[1];
 const PST = /\bPST\b|UNI FAN|SL-Inf|\bRS1[24]0|iCUE|LINK|Mobius|F1[24]0[PQ]/i; // models que s'encadenen entre ells
@@ -45,9 +47,11 @@ function linkRows(r, x) {
   const o = x.io || NOIO, L = [], v = o.v && [o.v[0] && `${o.v[0]} HDMI`, o.v[1] && `${o.v[1]} DisplayPort`].filter(Boolean).join(' i ');
   if (r === 'mobo') {
     if (o.m) L.push(['Memòria màxima', `${o.m} GB`]);
-    const w = hasWifi(x); if (w !== null) L.push(['Wi-Fi', w ? (o.w ? `Wi-Fi ${o.w}` : 'En porta') : 'No en porta']);
+    const w = hasWifi(x); L.push(['Wi-Fi', w === null ? 'La fitxa no en diu res: dibuixada sense antenes' : w ? (o.w ? `Wi-Fi ${o.w}` : 'En porta') : 'No en porta']);
     if (o.n) L.push(['Xarxa per cable', `${String(o.n).replace('.', ',')} Gb/s`]);
     if (v) L.push(['Vídeo dels gràfics integrats', v]);
+    L.push(['Ports del darrere', rearText(x)]);
+    if (o.q) L.push(['Ranures PCIe', `${o.q[0]} de llargues${o.q[1] ? ` i ${o.q[1]} de curtes` : ''}`]);
     if (o.h) L.push(['Endolls de ventilador', String(o.h)]);
     if (o.e) L.push(['Corrent del processador', o.e % 1 ? `${Math.floor(o.e)} de 8 pins i 1 de 4` : `${o.e} de 8 pins`]);
     if (o.c) L.push(['Connector per al USB-C del davant', 'En porta']);

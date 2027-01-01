@@ -5,7 +5,7 @@ L_CA i L_ES. Al codi hi queda $T[n]. Els textos sense traducció queden igual en
 import os, json, re, subprocess, sys
 A = os.path.dirname(os.path.abspath(__file__)); d = A + '/src/'
 rd = lambda f: open(d + f, encoding='utf8').read().rstrip()
-core = rd('core.js').replace('/*EXPAND*/', rd('expand.js') + '\n' + rd('prices.js')).replace('/*THERMAL*/', rd('thermal.js')).replace('/*MODS*/', rd('mods.js') + '\n' + rd('looks.js')).replace('/*COMPACT*/', rd('compact.js').replace('/*POPULARS*/', rd('populars.js'))).replace('/*DRIVES*/', rd('drives.js')).replace('/*LINKS*/', rd('links.js'))
+core = rd('core.js').replace('/*EXPAND*/', rd('expand.js') + '\n' + rd('prices.js')).replace('/*THERMAL*/', rd('thermal.js')).replace('/*MODS*/', rd('mods.js') + '\n' + rd('looks.js')).replace('/*COMPACT*/', rd('compact.js').replace('/*POPULARS*/', rd('populars.js'))).replace('/*DRIVES*/', rd('drives.js')).replace('/*LINKS*/', rd('links.js')+rd('rear.js'))
 ui = rd('pdf.js') + '\n' + rd('ui.js')
 for k, f in (('INFO', 'info'), ('DOCS', 'docs'), ('TOOLS', 'tools'), ('NEEDS', 'needs'), ('OWN', 'own'), ('STEPS', 'steps'), ('UPDATE', 'update'), ('SHARE', 'share'), ('SEARCH', 'search'), ('NAV', 'nav'), ('TAP', 'tap')):
     assert f'/*{k}*/' in ui; ui = ui.replace(f'/*{k}*/', rd(f + '.js'))

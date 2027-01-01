@@ -107,7 +107,7 @@ const NOIO = {};
 function readLink(r, x, a) {
   if (!a) { x.io = NOIO; return; }
   const [io, mpn, asin, ean] = a, o = {};
-  io.split(';').forEach(t => { if (!t) return; const k = t[0], v = t.slice(1); o[k] = k === 'v' ? v.split(',').map(Number) : k === 'f' ? 1 : k === 'c' ? +(v || 1) : k === 'w' || k === 'x' || r === 'psu' && k === 'm' ? v : +v; });
+  io.split(';').forEach(t => { if (!t) return; const k = t[0], v = t.slice(1); o[k] = k === 'v' ? v.split(',').map(Number) : k === 'f' ? 1 : k === 'c' ? +(v || 1) : k === 'q' ? v.split(',').map(Number) : k === 'w' || k === 'x' || k === 'b' || r === 'psu' && k === 'm' ? v : +v; });
   x.io = o; x.mpn = mpn; x.asin = asin ? 'B0' + asin : ''; x.ean = ean ? String(parseInt(ean, 36)).padStart(13, '0') : '';
 }
 // Llegeix les línies de db.js
