@@ -1,6 +1,6 @@
 # PC Builder 3D · Guía de mantenimiento
 
-Versión 7.2 · 1/1/2027
+Versión 8.0 · 1/1/2027
 
 Esta guía explica cómo ampliar la base de datos y cómo tocar el programa sin romperlo.
 
@@ -44,6 +44,9 @@ El archivo se construye a partir de piezas más pequeñas, que están en el ZIP 
 | `page.html` | Marcado y estilos | – |
 | `db.js` | Base ampliada: 5.570 piezas en líneas de texto | – |
 | `core.js` | Catálogo propio, posiciones de la fuente, ventilación, geometría y comprobaciones | – |
+| `mods.js` | Ventiladores y fuente movidos a mano, choques reales, espacio libre y lista de piezas que se pueden tocar | core |
+| `looks.js` | Aspecto de cada caja: delante, techo, laterales, puertos y pies | core |
+| `tap.js` | Marcas y ventanita del 3D | ui |
 | `compact.js` | Cajas compactas, sus posiciones de fuente, ventilación y huecos de disco | core |
 | `drives.js` | Dónde va cada SSD y cada disco duro, y sus comprobaciones | core |
 | `expand.js` | Convierte datos en piezas (`MK`) y lee `db.js` | core |
@@ -210,6 +213,8 @@ Qué significa cada campo:
 
 Toma las medidas del **manual del fabricante**, no de la tienda, y pon el enlace en `psuRef`.
 
+**Aspecto.** En `looks.js`, añade una línea con el `id` de la caja. La cabecera del archivo explica cada campo y los materiales (`sq`, `fine`, `hex`, `ribs`, `glass`…). Pon en `ref` la foto oficial que has mirado. Para una familia entera de la base ampliada, añade un patrón a `LOOK_RX`. Sin ninguna línea, la caja se dibuja solo con `front`. El aspecto no cambia ninguna medida ni ninguna comprobación. Si la caja tiene un asa que cuenta en la altura total, pon `hd` en la caja.
+
 ### 5.4 Una caja con la gráfica vertical (riser)
 Añade `openSides:true` si los laterales son de rejilla, y un objeto `riser`:
 
@@ -322,6 +327,7 @@ El programa abre proyectos de todas las versiones anteriores: `sanitize()` relle
 
 ## 13. Historial
 
+- **8.0** · Se puede tocar cada pieza en el 3D, también el procesador y cada ventilador, y cambiarla o quitarla desde una ventanita. «MODS no verificados»: ventiladores y fuente movidos o con otras medidas, con los choques calculados. Cajas dibujadas con sus paneles, rejillas, puertos y pies. Textos repasados en los dos idiomas.
 - **7.2** · Revisión de la posición de la fuente y de las placas de todas las cajas. Corregidas la CH160 PLUS (según el manual), las Lancool 207, las HS01 y HS02 y la Torrent Compact. Recuperado «Mini» en el nombre de las cajas que lo llevan. Retiradas las que tienen una disposición que no se ha podido confirmar. Las posiciones deducidas salen marcadas «Por confirmar».
 - **7.1** · Comprueba los cables de la fuente, la memoria máxima, los conectores de ventilador y el USB-C del frontal. Ficha de conexiones con referencia y EAN, que también se pueden buscar y emparejan la lista de precios. Lista «Necesitarás aparte» y «Ya la tengo».
 - **7.0** · Navegación nueva: cuatro apartados (Monta, Revisa, Precio, Guarda) y una página para cada pieza, con «volver». Buscador que entiende medidas, precios y características, y corrige erratas. Base de 9.600 piezas, con generaciones anteriores de gráficas y procesadores, que se pueden elegir pero no se recomiendan. Aspecto nuevo.
@@ -381,7 +387,7 @@ Al abrirse, y cada hora si queda abierto, el programa busca novedades. Usa la ú
 { "format": 1,
   "versio": "2027.1.15",
   "dataPreus": "15/1/2027",
-  "programa": { "versio": "7.2", "url": "" },
+  "programa": { "versio": "8.0", "url": "" },
   "peces": [ { "tipus": "mobo", "nom": "MSI PRO B850M-A WIFI", "ff": "mATX", "socket": "AM5",
                "ddr": 5, "slots": 4, "m2s": "54", "sata": 4, "preu": 139.9, "botiga": "PcComponentes",
                "font": "https://…" } ],

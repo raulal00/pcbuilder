@@ -279,6 +279,7 @@ function thermal(p, wl, amb, opt = {}) {
 
 // Prova les combinacions de ventiladors que hi caben i tria la millor segons temperatura, soroll i cost
 function bestVent(s, wl, amb) {
+  s = { ...s, mods: null }; // els ventiladors posats a mà no es toquen: aquí només es proven els ancoratges oficials
   const c = byId('case', s.case),
     base = solve({ ...s, fanSetup: 'custom', vent: {} }),
     ks = Object.keys(c.vent).filter(

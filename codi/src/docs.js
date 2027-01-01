@@ -544,11 +544,12 @@ const b64 = t =>
   unb64 = t => new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
 // PCB6: només els identificadors, separats per punts. És curt i dona un QR fàcil de llegir.
 // Amb peces pròpies o ventiladors col·locats a mà cal el format llarg, PCB5.
-const shortKeys = () => CONFIG_KEYS.filter(k => k !== 'vent');
+const shortKeys = () => CONFIG_KEYS.filter(k => !['vent', 'mods', 'off'].includes(k));
 const shareCode = () => {
   const s = config(),
     v = shortKeys().map(k => (Array.isArray(s[k]) ? s[k].join('_') || '0' : s[k] === true ? '1' : s[k] === false ? '0' : String(s[k])));
-  if (!s.vent && v.every(x => /^[\w-]*$/.test(x)) && !(s.disks || []).some(x => x.includes('_')) && !state.custom.some(x => s[x.role] === x.id || s.fan14 === x.id || s.disks.includes(x.id))) return `PCB6.${v.join('.')}`;
+  const mod = s.mods && (Object.keys(s.mods.f).length || s.mods.p);
+  if (!s.vent && !mod && !s.off.length && v.every(x => /^[\w-]*$/.test(x)) && !(s.disks || []).some(x => x.includes('_')) && !state.custom.some(x => s[x.role] === x.id || s.fan14 === x.id || s.disks.includes(x.id))) return `PCB6.${v.join('.')}`;
   const c = s,
     used = state.custom.filter(x => c[x.role] === x.id || c.fan14 === x.id || c.disks.includes(x.id));
   return 'PCB5.' + b64(JSON.stringify({ c, ...(used.length ? { u: used } : {}) }));
@@ -561,7 +562,7 @@ function readCode(txt) {
     if (m[1] === '6') {
       const v = m[2].split('.');
       if (v.length < shortKeys().length) throw 0;
-      j = { c: { vent: null, ...Object.fromEntries(shortKeys().map((k, i) => [k, k === 'disks' ? v[i].split('_').filter(x => x && x !== '0') : k === 'stock' ? v[i] === '1' : k === 'trays' ? +v[i] : v[i]])) } };
+      j = { c: { vent: null, mods: null, off: [], ...Object.fromEntries(shortKeys().map((k, i) => [k, k === 'disks' ? v[i].split('_').filter(x => x && x !== '0') : k === 'stock' ? v[i] === '1' : k === 'trays' ? +v[i] : v[i]])) } };
     } else j = JSON.parse(unb64(m[2]));
   } catch (_) {
     throw new Error("El codi està incomplet. Torna'l a copiar sencer.");

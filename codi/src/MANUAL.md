@@ -1,6 +1,6 @@
 # PC Builder 3D · Guia de manteniment
 
-Versió 7.2 · 1/1/2027
+Versió 8.0 · 1/1/2027
 
 Aquesta guia explica com ampliar la base de dades i com tocar el programa sense trencar-lo.
 
@@ -44,6 +44,9 @@ El fitxer es construeix a partir de peces més petites, que són al ZIP del codi
 | `page.html` | Marcatge i estils | – |
 | `db.js` | Base ampliada: 5.570 peces en línies de text | – |
 | `core.js` | Catàleg propi, posicions de la font, ventilació, geometria i comprovacions | – |
+| `mods.js` | Ventiladors i font moguts a mà, xocs reals, espai lliure i llista de peces que es poden tocar | core |
+| `looks.js` | Aspecte de cada caixa: davant, sostre, laterals, ports i peus | core |
+| `tap.js` | Marques i finestreta del 3D | ui |
 | `compact.js` | Caixes compactes, les seves posicions de font, ventilació i llocs de disc | core |
 | `drives.js` | On va cada SSD i cada disc dur, i les seves comprovacions | core |
 | `expand.js` | Converteix dades en peces (`MK`) i llegeix `db.js` | core |
@@ -105,7 +108,7 @@ Les mides són en mm, la potència en W i el soroll en dB(A). Els límits són e
 | Camp | Què és | Valors |
 |---|---|---|
 | `ff` | Placa més gran que hi entra | ATX, mATX, ITX |
-| `kind` | On va la font | 1 sota el faldó i al darrere, 2 cambra posterior, 3 sota el faldó i al davant, 4 penjada al davant i al costat de la placa, 5 al sostre |
+| `kind` | On va la font | 1 sota el carenat i al darrere, 2 cambra posterior, 3 sota el carenat i al davant, 4 penjada al davant i al costat de la placa, 5 al sostre |
 | `L` `W` `H` | Fons, amplada, alçada | 300–660, 150–360, 240–660 |
 | `maxGpu` | Gràfica més llarga, **sense** radiador al davant | 200–560 |
 | `maxCool` | Dissipador més alt | 50–220 |
@@ -184,7 +187,7 @@ Cal tocar **tres llocs**, amb el mateix `id`. Les torres són a `core.js` i les 
   psuRef:['Manual de l\'Exemple 450', 'https://…'] },
 
 // 2) a PSU_POS: un objecte per cada lloc on pot anar la font
-exemple450:[{ id:'floor', n:'Sota el faldó', wall:'floor', fan:['out','in'],
+exemple450:[{ id:'floor', n:'Sota el carenat', wall:'floor', fan:['out','in'],
   max:{ ATX:200 }, tip:'Frase curta que ajudi a triar.' }],
 
 // 3) a VENT: ancoratges segons el manual, i ventiladors de sèrie
@@ -195,7 +198,7 @@ exemple450:{ vent:{ front:{ 120:3, 140:2 }, top:{ 120:2, 140:2 }, rear:{ 120:1 }
 Què vol dir cada camp:
 
 - `gpuFrontRad`: gràfica més llarga amb un radiador al davant. Sol ser `maxGpu` menys uns 55 mm.
-- `shroud`: alçada del faldó de la font. 0 si no en té. `roof`: el mateix si la font va al sostre.
+- `shroud`: alçada del carenat de la font. 0 si no en té. `roof`: el mateix si la font va al sostre.
 - `topGap`: distància del sostre a la vora de dalt de la placa. Diu si hi cap un radiador.
 - `feet`, `rearIn`: alçada dels peus i gruix de la paret posterior fins on comença l'interior.
 - `rad`: radiadors admesos per posició. `front`: `wood`, `mesh`, `glass`, `grille`, `ribs` o `plain`.
@@ -209,6 +212,8 @@ Què vol dir cada camp:
 - `inc`: `[quants, mida, model]`. El model ha de ser a `STOCK`.
 
 Agafa les mides del **manual del fabricant**, no de la botiga, i posa l'enllaç a `psuRef`.
+
+**Aspecte.** A `looks.js`, afegeix una línia amb l'`id` de la caixa. La capçalera del fitxer explica cada camp i els materials (`sq`, `fine`, `hex`, `ribs`, `glass`…). Posa a `ref` la foto oficial que has mirat. Per a una família sencera de la base ampliada, afegeix un patró a `LOOK_RX`. Sense cap línia, la caixa es dibuixa només amb `front`. L'aspecte no canvia cap mida ni cap comprovació. Si la caixa té una nansa que compta a l'alçada total, posa `hd` a la caixa.
 
 ### 5.4 Una caixa amb la gràfica dreta (riser)
 Afegeix-hi `openSides:true` si els laterals són de reixa, i un objecte `riser`:
@@ -322,6 +327,7 @@ El programa obre projectes de totes les versions anteriors: `sanitize()` omple e
 
 ## 13. Historial
 
+- **8.0** · Es pot tocar cada peça al 3D, també el processador i cada ventilador, i canviar-la o treure-la des d'una finestreta. «MODS no verificats»: ventiladors i font moguts o amb altres mides, amb els xocs calculats. Caixes dibuixades amb els seus panells, reixes, ports i peus. Textos repassats en els dos idiomes.
 - **7.2** · Revisió de la posició de la font i de les plaques de totes les caixes. Corregides la CH160 PLUS (segons el manual), les Lancool 207, les HS01 i HS02 i la Torrent Compact. Recuperat «Mini» al nom de les caixes que el porten. Retirades les que tenen una disposició que no s'ha pogut confirmar. Les posicions deduïdes surten marcades «Per confirmar».
 - **7.1** · Comprova els cables de la font, la memòria màxima, els endolls de ventilador i el USB-C del davant. Fitxa de connexions amb referència i EAN, que també es poden buscar i casen la llista de preus. Llista «Et caldrà a part» i «Ja la tinc».
 - **7.0** · Navegació nova: quatre apartats (Munta, Revisa, Preu, Desa) i una pàgina per a cada peça, amb «enrere». Cercador que entén mides, preus i característiques, i corregeix errades. Base de 9.600 peces, amb generacions anteriors de gràfiques i processadors, que es poden triar però no es recomanen. Aspecte nou.
@@ -381,7 +387,7 @@ En obrir-se, i cada hora si queda obert, el programa busca novetats. Fa servir l
 { "format": 1,
   "versio": "2027.1.15",
   "dataPreus": "15/1/2027",
-  "programa": { "versio": "7.2", "url": "" },
+  "programa": { "versio": "8.0", "url": "" },
   "peces": [ { "tipus": "mobo", "nom": "MSI PRO B850M-A WIFI", "ff": "mATX", "socket": "AM5",
                "ddr": 5, "slots": 4, "m2s": "54", "sata": 4, "preu": 139.9, "botiga": "PcComponentes",
                "font": "https://…" } ],

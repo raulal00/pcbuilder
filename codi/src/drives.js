@@ -17,7 +17,7 @@ function bayBox(p, kind, done) {
   const big = kind === 'hdd', c = p.c, [l, w, t] = big ? [147, 101.6, 26] : [100, 70, 7], zf = p.trayZ + 8, x1 = Math.min(c.L - 12, p.xGmax + 10), out = [], put = (x, y, z, dx, dy, dz) => out.push(mkBox('storage', kind, x, y, z, dx, dy, dz));
   // Darrere la placa, dret contra la safata
   if (!c.riser && p.trayZ >= t + 4) for (const y of big ? [p.by1 - l - 4, p.by0 + 2, p.yB + 4] : [p.by1 - 78, p.by0 + 78, p.by0 + 4, p.yB + 4]) for (const x of big ? [p.cpuX - 51, p.cpuX + 56, p.rearIn + 150] : [p.bx0 + 6, p.bx0 + 112, p.bx0 + 216]) if (x + (big ? w : l) < x1) put(x, y, p.trayZ - t - 2, big ? w : l, big ? l : w, t);
-  // A terra, sota el faldó o al davant
+  // A terra, sota el carenat o al davant
   for (const y of [p.yB + 2, p.yB + 4 + t]) for (const x of [x1 - l - 4, x1 - 2*l - 10, p.rearIn + 8]) put(x, y, Math.max(3, zf), l, t, w);
   // Dret al davant
   for (const y of [p.yB + 4, p.yT - l - 4]) put(x1 - t, y, Math.max(3, (c.W - w)/2), t, l, w);
@@ -42,7 +42,7 @@ function placeDrives(p) {
     port--; spot === 'big' ? big-- : small--; d.spot = spot; d.port = nPort - port;
     const cage = p.c.id === 'o11evo' && spot === 'big' ? trays[0] : null, tr = spot === 'big' && B.trays ? trays.shift() : null;
     d.box = cage ? mkBox('storage', d.kind, cage.x0 + 3, cage.y0 + 10 + 58*(B.big - big - 1), cage.z0 + 3, 142, 26, 74) : tr ? mkBox('storage', d.kind, tr.x0 + 2, tr.y0 + 4, tr.z0 + 1, 98, d.kind === 'hdd' ? 26 : 7, d.kind === 'hdd' ? 146 : 100) : bayBox(p, d.kind, done);
-    if (d.box) done.push(d.box); d.where = `${spot === 'big' ? 'Lloc de 3,5"' : 'Lloc de 2,5"'}${tr ? ', safata sota el faldó' : ''}, port SATA ${d.port}`;
+    if (d.box) done.push(d.box); d.where = `${spot === 'big' ? 'Lloc de 3,5"' : 'Lloc de 2,5"'}${tr ? ', safata sota el carenat' : ''}, port SATA ${d.port}`;
   }
   p.drives = all;
   p.dr = { m2:{ n:slots.length, used:all.filter(d => d.slot).length, want:all.filter(d => d.kind === 'nvme').length }, sata:{ n:nPort, used:nPort - port }, big:{ n:B.big, used:B.big - big }, small:{ n:B.small, used:B.small - small }, tb:all.reduce((a, d) => a + d.x.tb, 0) };

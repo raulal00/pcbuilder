@@ -142,7 +142,7 @@ const CATALOG = {
 };
 /* ------------------------------------------------------------
    Posicions reals de la font, caixa per caixa.
-   wall  floor  sota el faldó       roof   al sostre, darrere
+   wall  floor  sota el carenat       roof   al sostre, darrere
          rear   cambra posterior    side   al costat de la placa, contra el panell dret
          front  darrere el frontal (dreta, amb els cables cap avall)
    max   llargada màxima per format · y1 altura de la cara superior
@@ -151,10 +151,10 @@ const CATALOG = {
    ------------------------------------------------------------ */
 const A3 = { SFX:[415,415,415,350,334], 'SFX-L':[415,415,415,350] };
 const PSU_POS = {
-  north:[{ id:'floor', n:'Sota el faldó', wall:'floor', fan:['out','in'], max:{ ATX:255 }, tip:'La safata de discos del davant marca la llargada màxima.' }],
-  northxl:[{ id:'floor', n:'Sota el faldó', wall:'floor', fan:['out','in'], max:{ ATX:290 }, tip:'La safata de discos del davant marca la llargada màxima.' }],
+  north:[{ id:'floor', n:'Sota el carenat', wall:'floor', fan:['out','in'], max:{ ATX:255 }, tip:'La safata de discos del davant marca la llargada màxima.' }],
+  northxl:[{ id:'floor', n:'Sota el carenat', wall:'floor', fan:['out','in'], max:{ ATX:290 }, tip:'La safata de discos del davant marca la llargada màxima.' }],
   torrent:[{ id:'roof', n:'Al sostre', wall:'roof', fan:['in'], max:{ ATX:230 }, tip:'Es posa des de dalt. Agafa l\'aire de dins la caixa, i deixa tot el terra lliure per a ventiladors.' }],
-  c3500x:[{ id:'floor', n:'Sota el faldó', wall:'floor', fan:['out','in'], max:{ ATX:180 }, tip:'S\'hi entra pel lateral dret i es cargola per darrere.' }],
+  c3500x:[{ id:'floor', n:'Sota el carenat', wall:'floor', fan:['out','in'], max:{ ATX:180 }, tip:'S\'hi entra pel lateral dret i es cargola per darrere.' }],
   o11evo:[
     { id:'lower', n:'Cambra posterior, a baix', wall:'rear', y0:27, fan:['out'], max:{ ATX:220 }, tip:'La posició de sèrie. La gàbia de discos queda a dalt.' },
     { id:'upper', n:'Cambra posterior, a dalt', wall:'rear', y1:443, fan:['out'], max:{ ATX:220 }, tip:'S\'intercanvia amb la gàbia de discos. Escurça el cable del processador.' }],
@@ -287,9 +287,10 @@ function radBox(p, L, W, T, pos) {
   if (leftRad(c)) return mkBox('cooler','rad', c.leftMesh ? 20 : 48, p.gpuTop + 6, p.glassIn - T, L, W, T, { mount:'side', flat:true });
   return mkBox('cooler','rad', p.xGmax - 70 - W/2, p.yT - 12 - L, p.trayZ - T + 8, W, L, T, { mount:'side' });
 }
+/*MODS*/
 // Volum de la font en una posició concreta. out = costat dels cables · face = cara del ventilador
 function psuBox(p, pos, dir) {
-  const c = p.c, L = p.ps.L, [w, h] = PSU_DIM[p.ps.fmt], x = Math.max(0, p.rearIn - 8), inn = dir === 'in', zc = (p.trayZ + p.glassIn)/2 - 4;
+  const c = p.c, L = p.ps.L, [w, h] = p.ps.dim || PSU_DIM[p.ps.fmt], x = Math.max(0, p.rearIn - 8), inn = dir === 'in', zc = (p.trayZ + p.glassIn)/2 - 4;
   // A terra i de través, al davant: els cables surten cap al panell dret i l'endoll mira al vidre
   if (pos.cross) return mkBox('psu','psu', c.L - 12 - w, p.yB + 1, p.glassIn - 26 - L, w, h, L, { out:[0,0,-1], face:[0,inn ? 1 : -1,0] });
   if (pos.wall === 'floor') return mkBox('psu','psu', x, p.yB + 1, zc - w/2, L, h, w, { out:[1,0,0], face:[0,inn ? 1 : -1,0] });
@@ -325,8 +326,8 @@ function ventFit(p, k, S) {
 const blockedPos = p => p.rad ? (p.rad.mount === 'side' && leftRad(p.c) ? 'left' : p.rad.mount) : null;
 // Quins ventiladors demana el muntatge: { posició:[quants, mida, sentit] }
 function ventPlan(p, s) {
-  const c = p.c, bl = blockedPos(p), out = {}, setup = s.fanSetup, inc = c.inc || {}, cap = (k, n) => k === 'top' ? Math.min(n, p.lim.fans ?? 9) : n;
-  if (setup === 'custom') { for (const k in s.vent || {}) { const v = s.vent[k]; if (k !== bl && c.vent[k] && Array.isArray(v) && c.vent[k][v[1]] && v[0] > 0) out[k] = [Math.min(v[0], c.vent[k][v[1]]), +v[1], v[2] === 'out' ? 'out' : 'in']; } return out; }
+  const c = p.c, bl = blockedPos(p), out = {}, setup = modsOn(s) && s.vent ? 'custom' : s.fanSetup, inc = c.inc || {}, cap = (k, n) => k === 'top' ? Math.min(n, p.lim.fans ?? 9) : n;
+  if (setup === 'custom') { for (const k in s.vent || {}) { const v = s.vent[k]; if (k !== bl && c.vent[k] && Array.isArray(v) && c.vent[k][v[1]] && v[0] > 0) out[k] = [Math.min(v[0], c.vent[k][v[1]]), +v[1], v[2] === 'out' ? 'out' : 'in', Array.isArray(v[3]) ? v[3] : null]; } return out; }
   const intake = ['front','side','bottom','left'].find(k => c.vent[k]);
   for (const k in c.vent) {
     if (k === bl) continue; const def = s.stock !== false && inc[k], sz = def ? def[1] : c.vent[k][120] ? 120 : +Object.keys(c.vent[k])[0], full = c.vent[k][sz]; let n = 0;
@@ -342,8 +343,9 @@ function ventPlan(p, s) {
 /*DRIVES*/
 /*LINKS*/
 function layout(s) {
-  const q = pick(s), c = q.case, m = q.mobo, co = q.cooler, g = q.gpu, r = q.ram, ps = q.psu, f = q.fan;
+  const q = pick(s), c = q.case, m = q.mobo, co = q.cooler, g = q.gpu, r = q.ram, f = q.fan; let ps = q.psu;
   const [mw, mh] = FF_SIZE[m.ff];
+  const M = modsOn(s) ? s.mods : null, Mp = M && M.p; if (Mp && (Mp.L || Mp.W || Mp.H)) { const D = PSU_DIM[ps.fmt]; q.psu = ps = { ...ps, L:Mp.L || ps.L, dim:[Mp.W || D[0], Mp.H || D[1]] }; }
   const p = { ...q, q, c, mb:m, co, g, r, ps, f, mw, mh, disks:(s.disks || []).map((id, i) => ({ i, x:byId('storage', id) })).filter(d => d.x) };
   // Referències del xassís, deduïdes dels límits oficials
   p.glassIn = c.W - 4;
@@ -363,7 +365,7 @@ function layout(s) {
   p.rads = { ...c.rad }; ['top','side'].forEach(k => { if (p.lim[k] && c.rad[k]) p.rads[k] = p.lim[k]; });
   p.trays = c.trays ? clamp(s.trays ?? 1, 0, 2) : 0;
   p.yB = c.feet + 1.5;
-  p.yT = c.H - (c.topT ?? 10);
+  p.yT = c.H - (c.hd || 0) - (c.topT ?? 10); // hd: nansa, compta a l'alçada total però no a dins
   p.floorY = c.shroud ? p.yB + c.shroud : p.yB;
   p.bx0 = c.rearIn + (c.boardOff ?? 2); p.bx1 = p.bx0 + mw;
   p.by1 = p.yT - (c.roof || 0) - c.topGap; p.by0 = p.by1 - mh;
@@ -385,7 +387,8 @@ function layout(s) {
     : mkBox('gpu','card', p.rearIn, rz.y0, rz.z0 ?? p.glassIn - 1 - g.H, g.L, g.W, g.H);
   if (!g.none) boxes.push(p.card);
   // Font
-  p.unit = psuBox(p, p.pos, p.psuDir);
+  p.mods = M; p.unit = psuBox(p, p.pos, p.psuDir);
+  if (Mp) for (const k of ['x','y','z']) { p.unit[k+'0'] += Mp[k] || 0; p.unit[k+'1'] += Mp[k] || 0; }
   boxes.push(p.unit);
   // Refrigeració
   p.raise = 0;
@@ -407,7 +410,7 @@ function layout(s) {
   const frontRad = !!(p.rad && p.rad.mount === 'front');
   p.psuMax = p.pos.max[ps.fmt] ?? p.pos.max.ATX ?? 0; if (c.trays) p.psuMax = c.trays.max(p.trays, frontRad);
   p.gpuMax = Math.min(c.maxGpu, p.lim.gpu ?? 9999, frontRad ? p.rad.x0 - p.rearIn : 9999);
-  // Safates de disc de 3,5" sota el faldó, i gàbia de discos a l'O11
+  // Safates de disc de 3,5" sota el carenat, i gàbia de discos a l'O11
   p.trayBoxes = []; for (let i = 0; i < p.trays; i++) p.trayBoxes.push(mkBox('tray','hdd', Math.min(p.xGmax - 108, p.rearIn - 8 + c.trays.max(1, frontRad) + 4) - i*108, p.yB + 1, p.trayZ + 8, 102, 40, 148));
   if (c.id === 'o11evo') p.trayBoxes.push(p.pos.id === 'lower' ? mkBox('tray','hdd', 20, 300, 8, 150, 130, 80) : mkBox('tray','hdd', 20, 30, 8, 150, 130, 80));
   p.coolTop = p.ihsZ + co.H + p.raise;
@@ -415,11 +418,13 @@ function layout(s) {
   // Ventiladors: posició i mida reals; els que xoquen amb una altra peça s'ometen
   const f14 = byId('fan', s.fan14) || byId('fan', 'a14g2'), T = f.th; p.f14 = f14; p.fanMode = s.fanMode || 'auto'; p.stock = s.stock !== false;
   p.plan = ventPlan(p, s); p.fans = []; p.dropped = [];
-  for (const [k, [n, S, dir]] of Object.entries(p.plan)) {
+  for (const k in (M ? M.f : {})) { if (M.f[k].length) p.plan[k] = [M.f[k].length, M.f[k][0].S, M.f[k][0].d]; else delete p.plan[k]; }
+  for (const [k, [n, S, dir, use]] of Object.entries(p.plan)) {
+    if (M && M.f[k]) { M.f[k].forEach((e, i) => p.fans.push(modBox(p, k, e, i))); continue; }
     const inc = s.stock !== false && c.inc && c.inc[k] && c.inc[k][1] === S ? c.inc[k] : null;
     // Es prova cada ancoratge i es queden els lliures
     const max = c.vent[k][S]; let done = 0; const lost = [];
-    for (let i = 0; i < max && done < n; i++) { const m = inc && done < inc[0] ? STOCK[inc[2]] : S === 140 ? f14 : S === 120 ? f : { ...f, id:f.id + S, S, cfm:f.cfm*(S/120)**2 }, fb = fanBox(p, k, i, n === 1 && k === 'bottom' ? 1 : max, S, m.th, dir); fb.m = m; const hit = fanHit(p, fb); if (hit) lost.push({ ...fb, by:hit }); else { p.fans.push(fb); done++; } }
+    for (let i = 0; i < max && done < n; i++) { if (use && !use.includes(i)) continue; const m = inc && done < inc[0] ? STOCK[inc[2]] : S === 140 ? f14 : S === 120 ? f : { ...f, id:f.id + S, S, cfm:f.cfm*(S/120)**2 }, fb = fanBox(p, k, i, n === 1 && !use && k === 'bottom' ? 1 : max, S, m.th, dir); fb.m = m; fb.slot = i; const hit = fanHit(p, fb); if (hit) lost.push({ ...fb, by:hit }); else { p.fans.push(fb); done++; } }
     if (['custom','max'].includes(s.fanSetup)) p.dropped.push(...lost.slice(0, n - done));
   }
   boxes.push(...p.fans);
@@ -528,7 +533,7 @@ function check(s) {
   const ffOk = FF_RANK[m.ff] <= FF_RANK[c.ff];
   add('ff', ffOk ? 'ok' : 'crit', 'Format de placa', m.ff, ffOk ? `La caixa admet plaques ${boards(c)}.` : `La caixa només admet fins a ${c.ff}; la placa és ${m.ff}.`, ['mobo','case']);
   const radF = p.rad && p.rad.mount === 'front', gpuWhy = p.gpuMax < c.maxGpu ? (radF ? ' amb el radiador al davant' : ` amb la font a «${p.pos.n}»`) : '';
-  if (g.none) add('igpu', hasIgpu(cpu) ? 'ok' : 'crit', 'Sortida de vídeo', hasIgpu(cpu) ? 'Integrada' : 'Cap', hasIgpu(cpu) ? 'El processador porta gràfics integrats: connecta la pantalla a la placa base.' : `${cpu.name} no porta gràfics integrats: sense una gràfica dedicada no hi haurà imatge.`, ['gpu','cpu']);
+  if (g.none) add('igpu', hasIgpu(cpu) ? 'ok' : 'crit', 'Sortida de vídeo', hasIgpu(cpu) ? 'Integrada' : 'Sense imatge', hasIgpu(cpu) ? 'El processador porta gràfics integrats: connecta la pantalla a la placa base.' : `${cpu.name} no porta gràfics integrats: sense una gràfica dedicada no hi haurà imatge.`, ['gpu','cpu']);
   else {
   add('gpuLen', lv(M.gpuLen, 10, 0), 'Llargada de la gràfica', mm(M.gpuLen), M.gpuLen < 0 ? `La targeta fa ${g.L} mm i l'espai és de ${g.L + M.gpuLen} mm${gpuWhy}.` : `${g.L} mm de targeta en ${g.L + M.gpuLen} mm disponibles${gpuWhy}.`, ['gpu', p.gpuMax < c.maxGpu && !radF ? 'psu' : 'case']);
   if (g.noPlug) M.bend = Math.max(M.bend, 60);
@@ -539,7 +544,7 @@ function check(s) {
   if (c.maxGpuW && g.W > c.maxGpuW) add('gpuW', 'crit', c.riser ? 'Alçada de la gràfica' : 'Amplada de la gràfica', mm(c.maxGpuW - g.W), `La targeta fa ${g.W} mm i la caixa n'admet ${c.maxGpuW}.`, ['gpu','case']);
   }
   if (s.space && s.space.on) spaceCheck(p, s.space, add);
-  add('cooler', lv(M.cooler, 3, 0), co.type === 'aio' ? 'Bomba del processador' : 'Alçada del dissipador', mm(M.cooler), M.cooler < 0 ? `${co.type === 'aio' ? 'La bomba' : 'El dissipador'} arriba a ${R(co.H + p.raise)} mm i el límit és ${p.coolMax} mm${c.riser && c.riser.trade ? ` amb una gràfica de ${g.H} mm de gruix` : ''}.${p.raise ? ` S'hi compten ${R(p.raise)} mm d'apujar el ventilador per sobre la RAM.` : ''}` : `${R(co.H + p.raise)} mm de ${p.coolMax} mm permesos${c.riser && c.riser.trade ? ` amb una gràfica de ${g.H} mm de gruix` : ''}.`, ['cooler','case']);
+  add('cooler', lv(M.cooler, 3, 0), co.type === 'aio' ? 'Bomba del processador' : 'Alçada del dissipador', mm(M.cooler), M.cooler < 0 ? `${co.type === 'aio' ? 'La bomba' : 'El dissipador'} arriba a ${R(co.H + p.raise)} mm i el límit és ${p.coolMax} mm${c.riser && c.riser.trade ? ` amb una gràfica de ${g.H} mm de gruix` : ''}.${p.raise ? ` S'hi compten ${R(p.raise)} mm d'apujar el ventilador per sobre de la RAM.` : ''}` : `${R(co.H + p.raise)} mm de ${p.coolMax} mm permesos${c.riser && c.riser.trade ? ` amb una gràfica de ${g.H} mm de gruix` : ''}.`, ['cooler','case']);
   if (co.type !== 'aio') {
     const gp = p.ramGap;
     if (gp === null) add('ram', 'ok', 'Memòria i dissipador', 'Lliure', 'El dissipador no passa per sobre dels mòduls.', ['ram','cooler']);
@@ -582,7 +587,7 @@ function check(s) {
   if (m.btf && !c.btf) add('btf', 'crit', 'Placa amb connectors posteriors', 'Sense obertures', `${c.name} no té els forats a la safata que necessita una placa BTF.`, ['mobo','case']);
   else if (m.btf) add('btf', 'ok', 'Placa amb connectors posteriors', 'Compatible', 'La safata té les obertures que calen.', ['mobo','case']);
   if (c.leftCool && p.fans.some(b => b.part === 'left') && co.type !== 'aio' && co.H > c.leftCool) add('leftCool', 'crit', 'Suport lateral de ventiladors', mm(c.leftCool - co.H), `Amb ventiladors al panell esquerre, el fabricant limita el dissipador a ${c.leftCool} mm i el teu en fa ${co.H}.`, ['cooler','fan']);
-  if (!p.fans.length && !p.rad) add('noFan', 'warn', 'Ventilació', 'Cap', 'No hi ha cap ventilador de caixa: la calor només sortirà per les reixes.', ['fan']);
+  if (!p.fans.length && !p.rad) add('noFan', 'warn', 'Ventilació', 'Sense ventiladors', 'No hi ha cap ventilador de caixa: la calor només sortirà per les reixes.', ['fan']);
   if (p.dropped.length) add('fans', 'warn', 'Ventiladors sense lloc', `${p.dropped.length} fora`, `${p.dropped.length === 1 ? 'S\'ha omès 1 ventilador que xocaria' : `S'han omès ${p.dropped.length} ventiladors que xocarien`} amb: ${[...new Set(p.dropped.map(d => ROLES[d.by].toLowerCase()))].join(', ')}.`, ['fan']);
   // Xocs volumètrics reals entre peces (AABB)
   p.hits = [];
@@ -599,6 +604,8 @@ function check(s) {
   const wall = bx.filter(b => b.part !== 'pcb' && !(b.role === 'gpu' && M.gpuLen < 0)).find(b => b.y1 > c.H + 1 || b.x1 > c.L + 1 || b.y0 < 0 || b.x0 < -1 || (c.riser && b.y0 < p.yB - 2 && b.role === 'gpu'));
   if (p.hits.length) p.hits.forEach(h => add('hit', 'crit', `Xoc: ${ROLES[h.a.role].toLowerCase()} i ${ROLES[h.b.role].toLowerCase()}`, `${R(Math.min(...h.d))} mm`, `Les dues peces ocupen el mateix espai: ${h.d.map(R).join(' × ')} mm de solapament.`, [h.a.role, h.b.role]));
   else add('hit', 'ok', 'Xocs entre peces', 'Cap', 'Cap parella de volums se superposa.', []);
+  if (p.mods) modChecks(p, add, wall, checks);
+  const off = (s.off || []).filter(r => OFF_ROLES.includes(r)); if (off.length) add('off', 'warn', off.length === 1 ? 'Peça treta' : 'Peces tretes', `${off.length}`, `No hi són: ${off.map(r => ROLES[r].toLowerCase()).join(', ')}. L'espai queda reservat i les temperatures es calculen com si hi fossin, però sense aquestes peces el PC no funcionarà.`, off);
   if (wall) add('wall', 'crit', `${ROLES[wall.role]} fora de la caixa`, 'No hi cap', 'El volum travessa el xassís.', [wall.role, 'case']);
 
   const rank = { crit:0, warn:1, info:2, ok:3 };

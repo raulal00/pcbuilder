@@ -172,7 +172,25 @@ function createScene(canvas, labelsEl, hooks) {
     if (repeat) t.wrapS = t.wrapT = T3.RepeatWrapping;
     return t;
   };
+  // Un forat centrat per rajola, o dos al portell
+  const holes = (w, h, f) => tex(w, h, x => {
+    x.fillStyle = '#fff';
+    x.fillRect(0, 0, w, h);
+    x.fillStyle = '#000';
+    f(x);
+  }, true);
+  const hexa = (x, a, b, r) => {
+    x.beginPath();
+    for (let i = 0; i < 6; i++) x.lineTo(a + r * Math.sin((i * Math.PI) / 3), b + r * Math.cos((i * Math.PI) / 3));
+    x.fill();
+  };
+  const PITCH = { mesh: [7, 7], sq: [8.6, 8.6], sqb: [11, 11], fine: [3.6, 3.6], hex: [9.5, 19], dot: [13, 13] }; // mida real de la rajola, en mm
   const TEX = {
+    sq: holes(64, 64, x => x.fillRect(8, 8, 48, 48)),
+    sqb: holes(64, 64, x => x.fillRect(10, 10, 44, 44)),
+    fine: holes(64, 64, x => [[16, 16], [48, 48]].forEach(([a, b]) => { x.beginPath(); x.arc(a, b, 14, 0, 7); x.fill(); })),
+    dot: holes(64, 64, x => [[16, 16], [48, 48]].forEach(([a, b]) => { x.beginPath(); x.ellipse(a, b, 9.5, 12, 0, 0, 7); x.fill(); })),
+    hex: holes(64, 128, x => [[32, 0], [32, 128], [0, 64], [64, 64]].forEach(([a, b]) => hexa(x, a, b, 33))),
     mesh: tex(
       64,
       64,
@@ -380,7 +398,8 @@ function createScene(canvas, labelsEl, hooks) {
   function meshPlate(g, w, h, m, x, y, z, rot) {
     const geo = new T3.PlaneGeometry(w, h),
       uv = geo.attributes.uv;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * w) / 7, (uv.getY(i) * h) / 7);
+    const q = PITCH[m.userData.hole] || PITCH.mesh;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * w) / q[0], (uv.getY(i) * h) / q[1]);
     const me = put(g, geo, m, x, y, z);
     if (rot === 'x') me.rotation.y = Math.PI / 2;
     if (rot === 'y') me.rotation.x = -Math.PI / 2;
@@ -500,12 +519,39 @@ function createScene(canvas, labelsEl, hooks) {
     const c = p.c,
       fin = CASE_FINISHES[st.caseFinish] || CASE_FINISHES.default,
       col = fin.color ?? c.color,
+      K0 = lookOf(c),
+      F = K0.front || { m: c.front },
+      LF = K0.left || {},
+      TP = K0.top || {},
+      rnd = K0.r || 0,
       L = c.L,
       W = c.W,
-      H = c.H;
+      H = c.H - (c.hd || 0);
     const steel = mat(col, { rough: fin.rough ?? 0.52, metal: fin.metal ?? 0.35 }),
       inner = mat(col, { rough: 0.92, metal: 0.02, env: 0.4 });
-    const perf = () => mat(col, { rough: fin.rough ?? 0.55, metal: fin.metal ?? 0.35, alphaMap: TEX.mesh, double: true });
+    const perf = (k = K0.hole || 'mesh') => {
+      const m = mat(col, { rough: fin.rough ?? 0.55, metal: fin.metal ?? 0.35, alphaMap: TEX[k] || TEX.mesh, double: true });
+      m.userData.hole = TEX[k] ? k : 'mesh';
+      return m;
+    };
+    const ink = mat(0x0b0c0e, { rough: 0.35, metal: 0.2 });
+    // Ports del davant: botó, dos USB, un USB-C i l'àudio, en fila o en columna
+    const ports = (g, x, y, z, along, out, sp = 15) => {
+      const m = mat(0x08090b, { rough: 0.5 }),
+        lip = mat(0x8c9197, { rough: 0.3, metal: 0.85 }),
+        P2 = i => [x + (along === 'x' ? -i * sp : 0), y + (along === 'y' ? -i * sp : 0), z + (along === 'z' ? -i * sp : 0)],
+        bx = (i, a, b, mm) => {
+          const q = P2(i), // a: al llarg del cantó curt de la fila · b: l'altre
+            d = { x: [a, b, 0], y: [0, a, b], z: [0, b, a] }[along],
+            o = out === 'x' ? [1.2, d[1] || b, d[2] || b] : [d[0] || b, d[1] || b, 1.2];
+          box(g, q[0] - (out === 'x' ? 0.4 : o[0] / 2), q[1] - o[1] / 2, q[2] - (out === 'x' ? o[2] / 2 : 0.4), ...o, mm);
+        };
+      bx(0, 11, 11, lip);
+      bx(1, 5.5, 13, m);
+      bx(2, 5.5, 13, m);
+      bx(3, 3.2, 9, m);
+      bx(4, 4, 4, m);
+    };
     const part = Object.fromEntries(
       ['base', 'right', 'front', 'top', 'glass', 'shroud'].map(k => {
         const g = new T3.Group();
@@ -555,10 +601,15 @@ function createScene(canvas, labelsEl, hooks) {
     rs.closePath();
     const rh = (z, y, w, h) => rs.holes.push(roundRect(new T3.Path(), z, y, w, h, 1.5));
     rh(p.pcbZ + 1, p.by1 - 164, 45, 159);
+    const sTop0 = p.slotY + 26;
     const rf = p.fans.find(b => b.part === 'rear') || (c.fans.rear ? { y0: p.cpuY - 60, y1: p.cpuY + 60, z0: p.glassIn - 128, z1: p.glassIn - 8 } : null);
     // El forat no pot tocar la finestra d'I/O: si no hi cap sencer, es fa més petit
     const rfR = rf ? Math.min((rf.S || 120) / 2 - 4, (rf.z0 + rf.z1) / 2 - p.pcbZ - 48, W - 3 - (rf.z0 + rf.z1) / 2) : 0;
-    if (rfR > 20) {
+    const RM = K0.rear && rf ? [p.pcbZ + 52, sTop0 + 6, W - 10 - p.pcbZ - 52, H - 14 - sTop0 - 6] : null;
+    if (RM) {
+      rs.holes.push(roundRect(new T3.Path(), ...RM, 4));
+      meshPlate(part.base, RM[2], RM[3], perf(K0.rear), 0.7, RM[1] + RM[3] / 2, RM[0] + RM[2] / 2, 'x');
+    } else if (rfR > 20) {
       const q = new T3.Path();
       q.absarc((rf.z0 + rf.z1) / 2, (rf.y0 + rf.y1) / 2, rfR, 0, 7);
       rs.holes.push(q);
@@ -588,7 +639,7 @@ function createScene(canvas, labelsEl, hooks) {
       if (y > p.floorY + 3 && (y > p.gpuTop + 4 || y + 14 < p.card.y0 - 2)) cov.push([1.5, y - 2, p.pcbZ + 4, 1, 18, 116]);
     }
     if (cov.length) inst(part.base, mat(0x9b9fa5, { rough: 0.35, metal: 0.8 }), cov);
-    if (rf) {
+    if (rf && !RM) {
       const w = mat(0x2a2c30, { rough: 0.4, metal: 0.6 });
       [0.3, 0.54, 0.78, 1]
         .map(k => R(rfR * k))
@@ -614,7 +665,7 @@ function createScene(canvas, labelsEl, hooks) {
     box(part.base, 2, y0, 1, L - 6, 1.6, W - 2, inner);
     const post = 7;
     [
-      [xf - post, W - 4 - post],
+      ...(LF.pano ? [] : [[xf - post, W - 4 - post]]),
       [xf - post, 2],
       [2, W - 4 - post]
     ].forEach(([x, z]) => box(part.base, x, y0, z, post, H - y0 - 4, post, steel));
@@ -627,17 +678,29 @@ function createScene(canvas, labelsEl, hooks) {
       [L - 66, 18],
       [26, W - 38],
       [L - 66, W - 38]
-    ].forEach(([x, z]) => {
-      rbox(part.base, x, 3, z, 40, c.feet - 2, 20, 6, foot, 'y');
-      box(part.base, x + 5, 0, z + 4, 30, 3.2, 12, rubber);
+    ].forEach(([x, z], i) => {
+      if (K0.feet === 'skirt') {
+        box(part.base, i % 2 ? L - 74 : 4, 2, z < W / 2 ? 2 : W - 8, 70, c.feet, 6, steel);
+        box(part.base, i % 2 ? L - 74 : 4, 0, z < W / 2 ? 2 : W - 8, 70, 2, 6, rubber);
+      } else if (K0.feet === 'round') {
+        cyl(part.base, x + 20, c.feet / 2 + 1.5, z + 10, 14, c.feet - 3, foot, 'y');
+        cyl(part.base, x + 20, 1.5, z + 10, 12, 3, rubber, 'y');
+      } else if (K0.feet === 'rail') {
+        if (i > 1) return;
+        rbox(part.base, x - 2, 3, 16, 46, c.feet - 2, W - 32, 4, foot, 'y');
+        box(part.base, x + 4, 0, 24, 32, 3.2, W - 48, rubber);
+      } else {
+        rbox(part.base, x, 3, z, 40, c.feet - 2, 20, 6, foot, 'y');
+        box(part.base, x + 5, 0, z + 4, 30, 3.2, 12, rubber);
+      }
     });
     if (!atRear) box(part.base, -1, p.iecY - 13, 7, 14, 24, 26, mat(0x0d0e10, { rough: 0.6 })); // endoll posterior amb allargador
     // Panell dret, amb reixa davant del ventilador de la font
     const rp = new T3.Shape();
     rp.moveTo(2, y0);
     rp.lineTo(xf + 4, y0);
-    rp.lineTo(xf + 4, H);
-    rp.lineTo(2, H);
+    rp.lineTo(xf + 4, H - rnd);
+    rp.lineTo(2, H - rnd);
     rp.closePath();
     const vent =
       p.pos.z === 'glass'
@@ -654,13 +717,15 @@ function createScene(canvas, labelsEl, hooks) {
           : wall === 'front'
             ? [U.x0 - 120, H * 0.4, 110, H * 0.45]
             : null;
-    const vents = c.openSides ? [[14, y0 + 14, xf - 24, H - y0 - 28]] : [vent, c.fans.side ? [p.xGmax - 130, p.yT - 372, 120, 360] : null].filter(Boolean);
+    const RZ = K0.right && K0.right.z;
+    const vents = RZ ? RZ.map(([a, b, d, e]) => [2 + a * xf, y0 + d * (H - y0), (b - a) * xf, (e - d) * (H - y0)]) : c.openSides ? [[14, y0 + 14, xf - 24, H - y0 - 28]] : [vent, c.fans.side ? [p.xGmax - 130, p.yT - 372, 120, 360] : null].filter(Boolean);
 
     vents.forEach(([x, y, w, h]) => {
       rp.holes.push(roundRect(new T3.Path(), x, y, w, h, 5));
       meshPlate(part.right, w, h, perf(), x + w / 2, y + h / 2, 0.6);
     });
     put(part.right, new T3.ExtrudeGeometry(rp, { depth: 1, bevelEnabled: false, curveSegments: 6 }), steel);
+    if (K0.right && K0.right.m === 'ribs') inst(part.right, steel, Array.from({ length: Math.floor((xf - 20) / 14) }, (_, i) => [10 + i * 14, y0 + 8, -3, 7, H - y0 - 14, 3]));
     // Safates i gàbia de discos
     p.trayBoxes.forEach(b => {
       const dk = mat(0x1b1c1f, { rough: 0.5, metal: 0.4 }),
@@ -685,26 +750,40 @@ function createScene(canvas, labelsEl, hooks) {
     }
     // Frontal segons el model
     const fd = L - xf;
-    if (c.front === 'wood' || c.front === 'ribs') {
-      const ribs = c.front === 'ribs',
-        n = Math.floor((W - 14) / 13.2),
+    const bar = F.bar || 0;
+    if (F.m === 'wood' || F.m === 'ribs') {
+      const ribs = F.m === 'ribs',
+        pit = F.pitch || 13.2,
+        in2 = rnd ? 10 : 0,
+        n = Math.floor((W - 14 - in2 * 2) / pit),
         wd = ribs
           ? mat(col, { rough: 0.45, metal: 0.55 })
-          : mat(0xffffff, { map: col === 0x1b1d20 || new T3.Color(col).getHSL({}).l < 0.4 ? TEX.wood : TEX.oak, rough: 0.62, metal: 0 }),
-        y = y0 + 6,
-        h = H - y0 - 12;
-      meshPlate(part.front, W - 8, h, perf(), xf + 6, y + h / 2, W / 2, 'x');
+          : mat(new T3.Color(col).getHSL({}).l < 0.4 ? 0xb9c6d2 : 0xffffff, { map: col === 0x1b1d20 || new T3.Color(col).getHSL({}).l < 0.4 ? TEX.wood : TEX.oak, rough: 0.62, metal: 0 }),
+        y = y0 + 6 + bar + (rnd ? 4 : 0),
+        h = H - y - 6 - (rnd ? 6 : 0);
+      meshPlate(part.front, W - 8 - in2 * 2, h, perf(), ribs ? xf + 6 : L - 15, y + h / 2, W / 2, 'x');
       for (let i = 0; i < n; i++) {
-        const z = (W - n * 13.2) / 2 + i * 13.2 + 2.5,
-          s = noAo(rbox(part.front, xf + (ribs ? 5 : 14), y, z, fd - (ribs ? 6 : 15), h, 8.4, 2.4, wd, 'y'));
+        const z = (W - n * pit) / 2 + i * pit + (pit - 8.4) / 2,
+          sw = ribs ? Math.min(8.4, pit - 4) : 8,
+          s = noAo(rbox(part.front, ribs ? xf + 5 : L - 12, y, z, ribs ? fd - 6 : 11, h, sw, 2.4, wd, 'y'));
         const uv = s.geometry.attributes.uv;
         for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * 0.006 + i * 0.137, uv.getY(k) * 0.004 + i * 0.21);
       }
-      rbox(part.front, xf, y0, 0, fd, 7, W, 3, steel, 'y');
-      rbox(part.front, xf, H - 7, 0, fd, 7, W, 3, steel, 'y');
-      box(part.front, xf, y0, 0, 8, H - y0, 5, steel);
-      box(part.front, xf, y0, W - 5, 8, H - y0, 5, steel);
-    } else if (c.front === 'grille') {
+      if (rnd) {
+        // Marc d'una sola peça amb els cantells rodons
+        const s = roundRect(new T3.Shape(), 0, y0, W, H - y0, rnd);
+        s.holes.push(roundRect(new T3.Path(), 7, y - 2, W - 14, h + 4, Math.max(3, rnd - 8)));
+        const g = new T3.ExtrudeGeometry(s, { depth: fd - 2, bevelEnabled: true, bevelSize: 0.8, bevelThickness: 0.8, bevelSegments: 2, curveSegments: 10 });
+        g.rotateY(Math.PI / 2);
+        put(part.front, g, steel, xf, 0, W);
+        if (bar) rbox(part.front, L - 1.6, y0 + 7, 12, 2, bar - 8, W - 24, Math.min(8, bar / 3), mat(0x55585e, { rough: 0.35, metal: 0.85 }), 'x');
+      } else {
+        rbox(part.front, xf, y0, 0, fd, 7 + bar, W, 3, steel, 'y');
+        rbox(part.front, xf, H - 7, 0, fd, 7, W, 3, steel, 'y');
+        box(part.front, xf, y0, 0, ribs ? 8 : fd - 13, H - y0, 4, steel);
+        box(part.front, xf, y0, W - 4, ribs ? 8 : fd - 13, H - y0, 4, steel);
+      }
+    } else if (F.m === 'grille') {
       // reixa oberta de lamel·les inclinades
       const n = 9,
         h = H - y0 - 14;
@@ -717,39 +796,149 @@ function createScene(canvas, labelsEl, hooks) {
       rbox(part.front, xf, H - 8, 0, fd, 8, W, 3, steel, 'y');
       box(part.front, xf, y0, 0, fd - 3, H - y0, 6, steel);
       box(part.front, xf, y0, W - 6, fd - 3, H - y0, 6, steel);
-    } else if (c.front === 'glass') {
-      glassPane(part.front, L - 5, y0 + 6, 2, 4, H - y0 - 12, W - 3, st);
+    } else if (F.m === 'glass') {
+      const cz = F.col ? W * F.col : 0;
+      glassPane(part.front, L - 5, y0 + 6, cz + 2, 4, H - y0 - 12, W - 3 - cz, st);
       box(part.front, xf, y0, 1, fd, 7, W - 2, steel);
       box(part.front, xf, H - 7, 1, fd, 7, W - 2, steel);
       box(part.front, xf, y0, 0, fd - 1, H - y0, 2, steel);
-    } else if (c.front === 'mesh') {
-      meshPlate(part.front, W - 18, H - y0 - 18, perf(), L - 2, (H + y0) / 2, W / 2, 'x');
-      rbox(part.front, xf, y0, 0, fd, 10, W, 4, steel, 'y');
-      rbox(part.front, xf, H - 10, 0, fd, 10, W, 4, steel, 'y');
-      box(part.front, xf, y0 + 8, 0, fd - 2, H - y0 - 16, 9, steel);
-      box(part.front, xf, y0 + 8, W - 9, fd - 2, H - y0 - 16, 9, steel);
+      if (cz) {
+        rbox(part.front, xf, y0 + 4, 1, fd - 1, H - y0 - 8, cz, 3, steel, 'x');
+        box(part.front, L - 1.2, y0 + (H - y0) * 0.42, 5, 1, (H - y0) * 0.54, cz - 8, mat(0x0a0b0d, { rough: 0.08, metal: 0.4 })); // pantalla
+      }
+      if (LF.bord) [[H - 7 - LF.bord, LF.bord], [y0 + 7, LF.bord]].forEach(([y, h]) => box(part.front, L - 0.9, y, cz + 2, 0.5, h, W - 3 - cz, ink));
+    } else if (['mesh', 'sq', 'sqb', 'fine', 'hex', 'dot'].includes(F.m)) {
+      const b = F.b ?? 9,
+        y1 = y0 + b + bar,
+        h = H - b - y1,
+        w = W - 2 * b;
+      meshPlate(part.front, w, h, perf(F.m), L - 2, y1 + h / 2, W / 2, 'x');
+      box(part.front, xf, y0, 0, fd - 1, b + bar, W, steel);
+      box(part.front, xf, H - b, 0, fd - 1, b, W, steel);
+      box(part.front, xf, y1, 0, fd - 1, h, b, steel);
+      box(part.front, xf, y1, W - b, fd - 1, h, b, steel);
+      if (bar) box(part.front, L - 1.4, y0 + b + bar - 1, 2, 1, 1.4, W - 4, ink);
+      if (F.split) {
+        box(part.front, xf + 4, y1 + h * F.split - 2.5, 1, fd - 5, 5, W - 2, steel);
+        box(part.front, L - 1.3, y1 + h * F.split - 0.8, 1, 0.8, 1.6, W - 2, ink);
+      }
+      if (F.fade) {
+        // Els forats s'acaben en escala cap a baix, més avall pel costat del vidre
+        const s = PITCH[F.m][1],
+          n = Math.floor((h * 0.5) / s);
+        for (let i = 0; i < n; i++) {
+          const k = Math.min(1, Math.max(0, (n - i) / n - 0.22 + (i % 2) * 0.05) * 1.25),
+            cw = Math.round((w * k) / s) * s;
+          if (cw > 1) box(part.front, L - 1.8, y1 + i * s, b, 0.9, s + 0.1, Math.min(w, cw), steel);
+        }
+      }
+    } else if (F.m === 'facet') {
+      // Dues cares planes que es troben en diagonal
+      const g = new T3.BufferGeometry(),
+        A = [L - 1, H, W - 2],
+        B = [L - 7, H, 2],
+        C = [L - 1, y0 - 4, 2],
+        D = [L - 3, y0 - 4, W - 2];
+      g.setAttribute('position', new T3.Float32BufferAttribute([...A, ...D, ...C, ...A, ...C, ...B], 3));
+      g.setAttribute('uv', new T3.Float32BufferAttribute(new Array(12).fill(0), 2));
+      g.computeVertexNormals();
+      const m2 = steel.clone();
+      m2.userData = { ...steel.userData };
+      m2.side = T3.DoubleSide;
+      put(part.front, g, m2);
+      [0, W - 4].forEach(z => box(part.front, xf, y0 - 4, z, fd - 8, H - y0 + 4, 4, steel));
+      box(part.front, xf, H - 5, 4, fd - 8, 5, W - 8, steel);
     } else {
       rbox(part.front, L - 7, y0, 0, 6, H - y0, W, 6, steel, 'x');
       if (c.front === 'strip') rbox(part.front, L - 2, y0 + 8, 6, 3, 34, W - 12, 3, mat(0xffffff, { map: TEX.wood, rough: 0.6, metal: 0 }), 'x');
       [0, W - 4].forEach(z => box(part.front, xf, y0, z, fd - 7, H - y0, 4, steel));
       [y0, H - 5].forEach(y => box(part.front, xf, y, 4, fd - 7, 5, W - 8, steel));
     }
+    const IO = K0.io || 'top';
+    if (IO === 'bar') ports(part.front, L + (F.m === 'facet' ? -2.4 : 0.6), y0 + (bar || 22) / 2 + 2, W / 2 + 32, 'z', 'x', 16);
+    if (IO === 'side') ports(part.front, L - 0.8, y0 + (H - y0) * 0.36, 16, 'y', 'x', 15);
+    if (IO === 'col') ports(part.front, L - 0.6, y0 + (H - y0) * 0.36, (W * F.col) / 2, 'y', 'x', 15);
     // Sostre
     const tw = xf - 24,
       tz = W - 28;
-    if (c.fans.top || c.rad.top) {
-      meshPlate(part.top, tw, tz, perf(), 12 + tw / 2, H - 1.5, W / 2, 'y');
-      box(part.top, 2, H - 4, 0, xf - 2, 4, 14, steel);
-      box(part.top, 2, H - 4, W - 18, xf - 2, 4, 14, steel);
-      box(part.top, 2, H - 4, 14, 10, 4, W - 32, steel);
-      box(part.top, xf - 12, H - 4, 14, 12, 4, W - 32, steel);
+    const tb = Math.max(TP.b ?? 14, rnd);
+    if (TP.m === 'wood') {
+      const wd = mat(0xb0bdc9, { map: TEX.wood, rough: 0.6, metal: 0 }),
+        n = Math.floor((W - 30) / 10.5);
+      const wb = (x, z, dx, dz) => {
+        const q = new T3.BoxGeometry(dx, 5, dz),
+          uv = q.attributes.uv;
+        for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * (dz / 130) + z * 0.011, uv.getY(k) * (dx / 300));
+        put(part.top, q, wd, x + dx / 2, H - 2.5, z + dz / 2);
+      };
+      wb(4, 4, L - 14, 11);
+      wb(4, W - 15, L - 14, 11);
+      wb(4, 15, 16, W - 30);
+      wb(L - 26, 15, 16, W - 30);
+      wb(L / 2 - 8, 15, 12, W - 30);
+      for (let i = 0; i < n; i++) noAo((wb(18, 17 + i * 10.5, L - 42, 5.6), part.top.children[part.top.children.length - 1]));
+    } else if (TP.m === 'ribs') {
+      const n = Math.floor((xf + 20) / 13.5);
+      meshPlate(part.top, xf - 6, W - 10, perf('fine'), xf / 2, H - 5, W / 2, 'y');
+      inst(part.top, steel, Array.from({ length: n }, (_, i) => [3 + i * 13.5, H - 5, 2, 7.5, 5, W - 4]));
+      box(part.top, 2, H - 5, W - 6, L - 4, 5, 5, steel);
+    } else if (c.fans.top || c.rad.top || TP.m) {
+      meshPlate(part.top, xf - 2 - tb - 10, W - tb * 2, perf(TP.m || undefined), 2 + 10 + (xf - 12 - tb) / 2, H - 1.5, W / 2, 'y');
+      if (!rnd) {
+        box(part.top, 2, H - 4, 0, xf - 2, 4, tb, steel);
+        box(part.top, 2, H - 4, W - tb, xf - 2, 4, tb - 2, steel);
+      }
+      box(part.top, 2, H - 4, tb, 10, 4, W - tb * 2, steel);
+      box(part.top, xf - tb, H - 4, tb, tb, 4, W - tb * 2, steel);
     } else box(part.top, 2, H - 4, 0, xf, 4, W - 4, steel);
+    if (rnd) {
+      // Cantells rodons de dalt, al llarg de tota la caixa
+      const q = (z0, s) => {
+        const S2 = new T3.Shape();
+        S2.moveTo(0, 0);
+        S2.lineTo(0, rnd);
+        S2.lineTo(s * 3, rnd);
+        S2.absarc(s * rnd, 0, rnd, s > 0 ? Math.PI : 0, Math.PI / 2, s > 0);
+        S2.lineTo(s * rnd, rnd - 1.5);
+        S2.absarc(s * rnd, 0, rnd - 1.5, Math.PI / 2, s > 0 ? Math.PI : 0, s < 0);
+        const g = new T3.BufferGeometry(),
+          P3 = [],
+          N = 10;
+        for (let i = 0; i < N; i++) {
+          const a = (i / N) * (Math.PI / 2),
+            b = ((i + 1) / N) * (Math.PI / 2),
+            v = k => [H - rnd + rnd * Math.sin(k), z0 + s * (rnd - rnd * Math.cos(k))];
+          const [ya, za] = v(a),
+            [yb, zb] = v(b);
+          P3.push([2, ya, za], [xf, ya, za], [xf, yb, zb], [2, ya, za], [xf, yb, zb], [2, yb, zb]);
+        }
+        g.setAttribute('position', new T3.Float32BufferAttribute(P3.flat(), 3));
+        g.setAttribute('uv', new T3.Float32BufferAttribute(new Array(P3.length * 2).fill(0), 2));
+        g.computeVertexNormals();
+        const m2 = steel.clone();
+        m2.userData = { ...steel.userData };
+        m2.side = T3.DoubleSide;
+        put(part.top, g, m2);
+      };
+      q(0, 1);
+      q(W, -1);
+    }
+    if (TP.handle) {
+      const tall = TP.handle === 'tall',
+        hl = tall ? L * 0.56 : L * 0.5,
+        hx = (L - hl) / 2 - 6,
+        hz = W / 2 - 14,
+        hh = tall ? 24 : 7;
+      rbox(part.top, hx, H + hh - 4, hz, hl, 4, 28, 3, steel, 'y');
+      [hx, hx + hl - 30].forEach(x => rbox(part.top, x, H - 2, hz + (tall ? 2 : 0), tall ? 22 : 30, hh, tall ? 24 : 28, 3, tall ? steel : foot, 'y'));
+    }
     const io = mat(0x0d0e10, { rough: 0.5 }),
       px = Math.min(L - 58, xf + fd / 2 - 34);
-    cyl(part.top, px + 26, H + 0.4, W / 2 + 30, 6, 1.6, mat(0xc8a46a, { rough: 0.25, metal: 0.95 }), 'y');
-    [0, 1].forEach(i => box(part.top, px + 20, H - 0.4, W / 2 - 4 - i * 22, 6, 1, 14, io));
-    box(part.top, px + 20, H - 0.4, W / 2 + 14, 6, 1, 8, io);
-    // Faldó de la font
+    if (IO === 'left') ports(part.glass, xf - 34, y0 + (LF.rail || 40) / 2, W - 0.3, 'x', 'z', 15);
+    if (IO === 'top') cyl(part.top, px + 26, H + 0.4, W / 2 + 30, 6, 1.6, mat(0xc8a46a, { rough: 0.25, metal: 0.95 }), 'y');
+    if (IO === 'top') [0, 1].forEach(i => box(part.top, px + 20, H - 0.4, W / 2 - 4 - i * 22, 6, 1, 14, io));
+    if (IO === 'top') box(part.top, px + 20, H - 0.4, W / 2 + 14, 6, 1, 8, io);
+    // Carenat de la font
     if (c.shroud) {
       const sl = xf - 8 - (c.fans.front ? xf - 8 - p.xGmax + 6 : 0);
       box(part.shroud, 3, p.floorY - 1.4, p.trayZ, sl * 0.52, 1.4, p.glassIn - p.trayZ - 3, inner);
@@ -757,13 +946,67 @@ function createScene(canvas, labelsEl, hooks) {
       box(part.shroud, 3, y0 + 1.6, p.glassIn - 5, sl, c.shroud, 1.4, inner);
     }
     // Panell esquerre: vidre, o malla a l'A3
-    if (c.leftMesh || c.openSides || p.fans.some(f => f.part === 'left')) {
-      const m = perf();
-      m.opacity = 0.42;
-      meshPlate(part.glass, xf - 4, H - y0 - 8, m, 3 + (xf - 4) / 2, (H + y0) / 2, W - 2);
+    const rl = LF.rail || 0,
+      bd = LF.band || 0,
+      gy = y0 + 2 + rl,
+      gh = H - 4 - bd - gy,
+      gw = (LF.pano ? L - 6 : xf - 2) - (rnd && !LF.mesh ? 0 : 0);
+    if (rl) box(part.glass, 2, y0, W - 4, xf - 2, rl, 4, steel);
+    if (bd) box(part.glass, 2, H - bd - (rnd ? 0 : 2), W - 4, xf - 2, Math.max(2, bd - rnd), 4, steel);
+    if (LF.solid) {
+      // Xapa amb una zona foradada
+      const [a, b, d, e] = LF.zone.map((v, i) => (i < 2 ? v * L : y0 + v * (H - y0))),
+        s = new T3.Shape(),
+        sl = LF.slant ? 34 : 0,
+        q = new T3.Path();
+      s.moveTo(2, y0);
+      s.lineTo(xf, y0);
+      s.lineTo(xf, H);
+      s.lineTo(2, H);
+      s.closePath();
+      q.moveTo(a + sl, d);
+      q.lineTo(b, d);
+      q.lineTo(b - sl, e);
+      q.lineTo(a, e);
+      q.closePath();
+      s.holes.push(q);
+      // La xapa es dibuixa mig transparent: si no, no es veuria res de dins
+      const gh2 = steel.clone(),
+        pf = perf();
+      gh2.userData = { ...steel.userData };
+      gh2.transparent = true;
+      gh2.opacity = 0.48;
+      gh2.depthWrite = false;
+      pf.opacity = 0.7;
+      put(part.glass, new T3.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false }), gh2, 0, 0, W - 2);
+      meshPlate(part.glass, b - a, e - d, pf, (a + b) / 2, (d + e) / 2, W - 2.4);
       return Object.values(part);
     }
-    glassPane(part.glass, 3, y0 + 2, W - 4, xf - 2, H - y0 - 6, 4, st);
+    if (c.leftMesh || LF.mesh || c.openSides || p.fans.some(f => f.part === 'left')) {
+      const m = perf(),
+        fr = LF.mesh ? 9 : 0;
+      m.opacity = LF.mesh ? 0.6 : 0.42;
+      meshPlate(part.glass, xf - 4 - fr * 2, gh - fr * 2 + (rl ? 0 : 0), m, 3 + (xf - 4) / 2, gy + gh / 2, W - 2);
+      if (fr)
+        [
+          [2, gy, xf - 2, fr],
+          [2, gy + gh - fr, xf - 2, fr],
+          [2, gy, fr, gh],
+          [xf - fr, gy, fr, gh]
+        ].forEach(([x, y, a, b]) => box(part.glass, x, y, W - 3, a, b, 2, steel));
+      return Object.values(part);
+    }
+    glassPane(part.glass, 3, gy, W - 4, gw, gh, 4, st);
+    if (LF.bord) {
+      const b = LF.bord;
+      [
+        [3, gy, gw, b],
+        [3, gy + gh - b, gw, b],
+        [3, gy + b, b, gh - 2 * b],
+        ...(LF.pano ? [] : [[3 + gw - b, gy + b, b, gh - 2 * b]])
+      ].forEach(([x, y, dx, dy]) => box(part.glass, x, y, W - 0.3, dx, dy, 0.5, ink));
+      if (LF.screws) [[3 + 9, gy + 9], [gw - 6, gy + 9], [3 + 9, gy + gh - 9], [gw - 6, gy + gh - 9]].forEach(([x, y]) => cyl(part.glass, x, y, W + 1, 4.5, 3, mat(0x9ea2a8, { rough: 0.3, metal: 0.9 }), 'z', 20));
+    }
     return Object.values(part);
   }
   // El vidre són dues capes: una de tint i una que només suma reflexos, sense enfosquir el que hi ha darrere
@@ -839,8 +1082,13 @@ function createScene(canvas, labelsEl, hooks) {
       sink2,
       Array.from({ length: 9 }, (_, i) => [bx + 34, top - 114 + i * 11, z + 26, 15, 4, 5])
     );
-    box(g, p.cpuX - 33, p.cpuY - 37, z, 66, 74, 4.5, mat(0xa9adb3, { rough: 0.3, metal: 0.9 }));
-    box(g, p.cpuX - 20, p.cpuY - 20, z + 2, 40, 40, 5.2, mat(0xc6c9ce, { rough: 0.22, metal: 0.95 }));
+    const sock = box(g, p.cpuX - 33, p.cpuY - 37, z, 66, 74, 4.5, mat(0xa9adb3, { rough: 0.3, metal: 0.9 }));
+    if (!(st.off || []).includes('cpu')) {
+      const ihs = box(g, p.cpuX - 20, p.cpuY - 20, z + 2, 40, 40, 5.2, mat(0xc6c9ce, { rough: 0.22, metal: 0.95 }));
+      ihs.userData.item = sock.userData.item = 'cpu';
+      const nm = decal(g, p.cpu.name.replace(/^(AMD|Intel) /, ''), 36, 6, p.cpuX, p.cpuY, z + 7.5, null, '#2b2d31');
+      nm.userData.item = 'cpu';
+    }
     if (rgb) box(g, bx + 2, top - 90, z + 42.2, 26, 2.4, 0.8, mat(0xffffff, { glow: rgb, glowI: 1.6 }));
     decal(g, m.btf ? 'BTF' : m.socket, 44, 7, bx + 16, top - 52, z + 42.6, [0, 0, Math.PI / 2], light ? '#33363b' : '#c9ccd2');
     // Ranures de memòria
@@ -917,12 +1165,12 @@ function createScene(canvas, labelsEl, hooks) {
     [0, 1].forEach(i => cyl(g, -3, top - 126 - i * 20, io + 33, 3.2, 9, mat(0xc9a45c, { rough: 0.3, metal: 0.9 }), 'x', 14));
     return g;
   }
-  function buildStorage(p) {
+  function buildStorage(p, st) {
     const g = new T3.Group();
     p.drives.forEach(d => {
       const b = d.box,
         x = d.x;
-      if (!b) return;
+      if (!b || (d.i < 0 && (st.off || []).includes('storage'))) return;
       const dx = b.x1 - b.x0,
         dy = b.y1 - b.y0,
         dz = b.z1 - b.z0,
@@ -1368,11 +1616,12 @@ function createScene(canvas, labelsEl, hooks) {
   }
   function buildFans(p, st, rgb) {
     const g = new T3.Group();
-    p.fans.forEach(b => {
+    p.fans.forEach((b, i) => {
       const m = b.m,
         u = orient(fanUnit(b.S, m.th, m.color, m.rgb || rgb ? rgb || (m.rgb ? 0xf4f6ff : 0) : 0), b.axis);
       u.position.set((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2);
       u.userData.out = b.part;
+      u.userData.item = `fan:${i}`;
       g.add(u);
     });
     return g;
@@ -1523,6 +1772,8 @@ function createScene(canvas, labelsEl, hooks) {
     P = null,
     ST = null,
     selected = null,
+    items = [],
+    pins = [],
     selBox = null,
     dims = [],
     dimLines = null,
@@ -1594,13 +1845,15 @@ function createScene(canvas, labelsEl, hooks) {
       add(g.userData.panel, g);
     });
     add('mobo', buildMobo(p, st, rgb));
-    add('storage', buildStorage(p));
-    add('ram', buildRam(p, st, rgb));
-    add('cooler', buildCooler(p, st, rgb));
+    const off = st.off || [];
+    items = pickItems(p, off);
+    add('storage', buildStorage(p, st));
+    if (!off.includes('ram')) add('ram', buildRam(p, st, rgb));
+    if (!off.includes('cooler')) add('cooler', buildCooler(p, st, rgb));
     if (!p.g.none) add('gpu', buildGpu(p, st, rgb));
-    add('psu', buildPsu(p));
+    if (!off.includes('psu')) add('psu', buildPsu(p));
     add('fan', buildFans(p, st, rgb));
-    add('cables', buildCables(p, st));
+    if (!off.includes('psu')) add('cables', buildCables(p, st));
     if (st.showAntiSag && !p.g.none) {
       const s = buildSag(p);
       if (s) {
@@ -1640,7 +1893,11 @@ function createScene(canvas, labelsEl, hooks) {
     buildFlow(p);
     buildReference(p, st);
     applyView(true);
-    if (selected) select(selected, true);
+    if (selected && selected !== 'case' && !items.some(q => q.id === selected) && !['cables', 'storage', 'fan'].includes(selected)) {
+      selected = null;
+      hooks.onSelect(null);
+    }
+    select(selected, true);
     invalidate();
   }
   function blueprintify(o, glass) {
@@ -1714,7 +1971,7 @@ function createScene(canvas, labelsEl, hooks) {
         if (k === 'shroud') vis = vis && st.showShroud;
       }
       if (k === 'cables') vis = st.showCables && ex < 0.04;
-      if (st.isolate && selected) vis = role === selected;
+      if (st.isolate && selected) vis = role === (selected === 'cpu' ? 'mobo' : roleOf(selected));
       let off = V(...EXPLODE[k]).multiplyScalar(ex);
       if (step >= 0) {
         const s = order.findIndex(o => o.show.includes(k));
@@ -1739,6 +1996,7 @@ function createScene(canvas, labelsEl, hooks) {
         });
       const psuSel = selected === 'psu',
         xr =
+          (selected === 'cpu' && role === 'cooler' && !st.isolate) ||
           role === 'case' &&
           (st.xray ||
             (psuSel && (k === 'shroud' || k === 'right' || (k === 'glass' && P.c.leftMesh) || (P.pos.wall === 'front' && k === 'front') || (P.c.roof && k === 'top'))));
@@ -2038,10 +2296,31 @@ function createScene(canvas, labelsEl, hooks) {
   }
 
   /* ---- selecció ---- */
-  function roleBounds(role) {
-    const b = new T3.Box3();
+  // selected és «gpu», «fan:2», «disk:0»…: la peça exacta. roleOf en dona el tipus
+  const roleOf = id => (!id ? null : id === 'rad' ? 'cooler' : id.startsWith('disk') ? 'storage' : id.split(':')[0]);
+  const shift = V(0, 0, 0);
+  // Quant s'ha mogut una peça en separar-les o en el pas a pas
+  function offOf(id) {
+    const g = parts.find(q => q.userData.role === (id === 'cpu' ? 'mobo' : roleOf(id)));
+    shift.copy(g ? g.position : V(0, 0, 0));
+    if (g && id.startsWith('fan:')) {
+      const u = g.children.find(q => q.userData.item === id);
+      if (u && u.userData.home) shift.add(u.position).sub(u.userData.home);
+    }
+    return shift;
+  }
+  function roleBounds(id) {
+    const b = new T3.Box3(),
+      q = items.find(x => x.id === id);
+    if (q) {
+      const s = offOf(id);
+      b.min.set(q.b.x0, q.b.y0, q.b.z0).add(s);
+      b.max.set(q.b.x1, q.b.y1, q.b.z1).add(s);
+      root.updateWorldMatrix(true, false);
+      return b.applyMatrix4(root.matrixWorld);
+    }
     parts
-      .filter(g => g.userData.role === role && g.visible)
+      .filter(g => g.userData.role === roleOf(id) && g.visible)
       .forEach(g => {
         g.updateWorldMatrix(true, true);
         g.traverse(o => {
@@ -2050,7 +2329,7 @@ function createScene(canvas, labelsEl, hooks) {
       });
     return b;
   }
-  function select(role, silent) {
+  function select(id, silent) {
     if (selBox) {
       scene.remove(selBox);
       disposeTree(selBox);
@@ -2066,44 +2345,94 @@ function createScene(canvas, labelsEl, hooks) {
       })
     );
     const was = selected;
-    selected = role;
-    if ((was === 'psu') !== (role === 'psu') && ST) applyView(false);
-    if (role) {
-      const b = roleBounds(role);
+    selected = id || null;
+    if (was !== selected && ['psu', 'cpu'].some(k => k === was || k === selected) && ST) applyView(false);
+    if (selected) {
+      const b = roleBounds(selected),
+        role = roleOf(selected);
       if (!b.isEmpty()) {
         selBox = new T3.Box3Helper(b.expandByScalar(0.25), lin(cssColor('--accent')));
         selBox.material.toneMapped = false;
+        selBox.material.depthTest = false;
+        selBox.renderOrder = 12;
         scene.add(selBox);
       }
-      if (!ST.thermalMode)
+      if (!ST.thermalMode && role !== 'case')
         parts
-          .filter(g => g.userData.role === role && role !== 'case')
+          .filter(g => g.userData.role === (selected === 'cpu' ? 'mobo' : role))
           .forEach(g =>
             g.traverse(o => {
               const m = o.material;
-              if (o.isMesh && m.userData.e && m.userData.e[1] < 0.3) {
-                m.emissive.copy(lin(cssColor('--accent')));
-                m.emissiveIntensity = 0.035;
+              if (!o.isMesh || !m.userData.e || m.userData.e[1] >= 0.3) return;
+              if (selected === 'cpu' && o.userData.item !== 'cpu') return;
+              if (selected.startsWith('fan:')) {
+                let q = o;
+                while (q && !q.userData.item) q = q.parent;
+                if (!q || q.userData.item !== selected) return;
               }
+              m.emissive.copy(lin(cssColor('--accent')));
+              m.emissiveIntensity = selected === 'cpu' ? 0.35 : 0.06;
             })
           );
     }
-    if (!silent) hooks.onSelect(role);
+    pins.forEach(q => q.el.classList.toggle('on', q.id === selected || (q.k && !!selected && items.some(x => x.id === selected && x.k === q.k))));
+    if (!silent) hooks.onSelect(selected);
     invalidate();
   }
   const ray = new T3.Raycaster();
-  function hitAt(cx, cy) {
-    const r = canvas.getBoundingClientRect();
+  const inBox = (b, q, m = 5) => q.x > b.x0 - m && q.x < b.x1 + m && q.y > b.y0 - m && q.y < b.y1 + m && q.z > b.z0 - m && q.z < b.z1 + m;
+  // Totes les peces que hi ha sota un punt de la pantalla, de davant a darrere. Els panells opacs compten com a caixa
+  function hitList(cx, cy) {
+    const r = canvas.getBoundingClientRect(),
+      H = [],
+      hp = V(0, 0, 0),
+      bx = new T3.Box3();
     ray.setFromCamera({ x: ((cx - r.left) / r.width) * 2 - 1, y: (-(cy - r.top) / r.height) * 2 + 1 }, camera);
-    const c = parts.filter(g => g.visible && g.userData.role !== 'case');
-    for (const h of ray.intersectObjects(c, true)) {
-      if (clipOn && clip.distanceToPoint(h.point) < 0) continue;
-      let o = h.object;
-      if (o.isLine || o.isLineSegments) continue;
-      while (o && !o.userData.role) o = o.parent;
-      if (o) return o.userData.role;
+    for (const h of ray.intersectObjects(parts.filter(g => g.visible), true)) {
+      const o = h.object,
+        m = o.material;
+      if (o.isLine || o.isLineSegments || (clipOn && clip.distanceToPoint(h.point) < 0)) continue;
+      let g = o,
+        it = null;
+      while (g && !g.userData.role) {
+        it = it || g.userData.item;
+        g = g.parent;
+      }
+      if (!g) continue;
+      const role = g.userData.role;
+      if (role === 'case') {
+        if (!m.userData.glass && !m.alphaMap && m.opacity > 0.5 && !o.userData.noExport) H.push([h.distance, 'case']);
+        continue;
+      }
+      if (!it) {
+        const L = items.filter(q => q.role === role),
+          q = root.worldToLocal(h.point.clone()).sub(g.position);
+        it = (L.find(x => inBox(x.b, q)) || L[0] || { id: role }).id;
+      }
+      H.push([h.distance, it]);
     }
-    return null;
+    // Ventiladors, memòria i discos: també compta l'espai que ocupen, no només les pales o els contactes
+    items.forEach(q => {
+      if (!['fan', 'ram', 'storage', 'cooler'].includes(q.role)) return;
+      const g = parts.find(x => x.userData.role === q.role);
+      if (!g || !g.visible) return;
+      bx.copy(roleBounds(q.id));
+      if (ray.ray.intersectBox(bx, hp) && !(clipOn && clip.distanceToPoint(hp) < 0)) H.push([hp.distanceTo(ray.ray.origin) + 0.05, q.id]);
+    });
+    H.sort((a, b) => a[0] - b[0]);
+    return [...new Set(H.map(h => h[1]))];
+  }
+  function hitAt(cx, cy, touch) {
+    const L = hitList(cx, cy);
+    if (L.length && L[0] !== 'case') return L;
+    // Amb el dit costa encertar: es mira també al voltant
+    if (touch && !L.length)
+      for (const d of [9, 17])
+        for (let i = 0; i < 8; i++) {
+          const q = hitList(cx + d * Math.cos((i * Math.PI) / 4), cy + d * Math.sin((i * Math.PI) / 4)).filter(x => x !== 'case');
+          if (q.length) return q;
+        }
+    return L;
   }
 
   /* ---- càmera orbital amb inèrcia, gest de pinça i teclat ---- */
@@ -2265,7 +2594,34 @@ function createScene(canvas, labelsEl, hooks) {
     ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, b: e.button });
     if (ptr.size === 1) moved = 0;
     pinch = null;
+    drag = null;
+    if (ptr.size === 1 && !measuring && !panMode && selected && hooks.canDrag && hooks.canDrag(selected) && hitAt(e.clientX, e.clientY, true).includes(selected)) startDrag(e);
   });
+  // Amb els MODS actius, la peça triada es mou arrossegant-la pels dos eixos que es veuen millor
+  let drag = null;
+  function startDrag(e) {
+    const q = items.find(x => x.id === selected);
+    if (!q) return;
+    const r = canvas.getBoundingClientRect(),
+      c = [(q.b.x0 + q.b.x1) / 2, (q.b.y0 + q.b.y1) / 2, (q.b.z0 + q.b.z1) / 2],
+      px = v => {
+        const w = root.localToWorld(V(...v)).project(camera);
+        return [((w.x + 1) / 2) * r.width, ((1 - w.y) / 2) * r.height];
+      },
+      o = px(c),
+      ax = [0, 1, 2].map(i => {
+        const v = [...c];
+        v[i] += 20;
+        const a = px(v);
+        return { i, x: (a[0] - o[0]) / 20, y: (a[1] - o[1]) / 20 };
+      }),
+      [a, b] = [...ax].sort((u, v) => Math.hypot(v.x, v.y) - Math.hypot(u.x, u.y)),
+      det = a.x * b.y - a.y * b.x;
+    if (Math.abs(det) < 1e-4) return;
+    const g = parts.find(x => x.userData.role === q.role),
+      o3 = selected.startsWith('fan:') ? g.children.find(u => u.userData.item === selected) : g;
+    drag = { a, b, det, x: e.clientX, y: e.clientY, d: [0, 0, 0], o: o3, p0: o3.position.clone() };
+  }
   canvas.addEventListener('pointermove', e => {
     const q = ptr.get(e.pointerId);
     if (!q) return;
@@ -2279,6 +2635,21 @@ function createScene(canvas, labelsEl, hooks) {
       goal.t.addScaledVector(V(1, 0, 0).applyQuaternion(camera.quaternion), -a * s).addScaledVector(V(0, 1, 0).applyQuaternion(camera.quaternion), b * s);
       goal.t.clampLength(0, 90);
     };
+    if (drag && ptr.size === 1) {
+      const mx = e.clientX - drag.x,
+        my = e.clientY - drag.y,
+        { a, b, det } = drag;
+      drag.d = [0, 0, 0];
+      drag.d[a.i] = clamp(Math.round((mx * b.y - my * b.x) / det), -200, 200);
+      drag.d[b.i] = clamp(Math.round((a.x * my - a.y * mx) / det), -200, 200);
+      drag.o.position.copy(drag.p0).add(V(...drag.d));
+      if (drag.o.userData.t) drag.o.userData.t.copy(drag.o.position);
+      else drag.o.userData.off && drag.o.userData.off.copy(drag.o.position);
+      hooks.onDragMove && hooks.onDragMove(selected, drag.d);
+      if (selBox) selBox.visible = false;
+      invalidate();
+      return;
+    }
     if (ptr.size === 1) {
       if (q.b === 2 || q.b === 1 || e.shiftKey !== panMode) pan(dx, dy);
       else {
@@ -2301,18 +2672,30 @@ function createScene(canvas, labelsEl, hooks) {
   const up = e => {
     const had = ptr.delete(e.pointerId);
     pinch = null;
+    if (drag) {
+      const d = drag;
+      drag = null;
+      if (d.d.some(Boolean) && moved >= 6) {
+        hooks.onDrag(selected, d.d);
+        return;
+      }
+      d.o.position.copy(d.p0);
+    }
     if (!had || e.type !== 'pointerup' || ptr.size || moved >= 8) return;
     if (measuring) {
       const q = pointAt(e.clientX, e.clientY);
       if (q) addMeasure(q);
       return;
     }
-    const role = hitAt(e.clientX, e.clientY),
+    const L = hitAt(e.clientX, e.clientY, e.pointerType !== 'mouse'),
+      near = Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 22,
+      // Un altre toc al mateix lloc passa a la peça de darrere
+      role = near && selected && L.includes(selected) && L.length > 1 ? L[(L.indexOf(selected) + 1) % L.length] : L[0] || null,
       now = performance.now(),
       twice = now - tap.t < 320 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 26;
     tap = { t: twice ? 0 : now, x: e.clientX, y: e.clientY };
     if (twice) {
-      role ? focus(role) : fit();
+      selected ? focus(selected) : fit();
       return;
     }
     select(role);
@@ -2323,7 +2706,7 @@ function createScene(canvas, labelsEl, hooks) {
     const t = performance.now();
     if (t - hoverT < 60) return;
     hoverT = t;
-    const r = measuring ? null : hitAt(e.clientX, e.clientY);
+    const r = measuring ? null : hitAt(e.clientX, e.clientY)[0] || null;
     if (!measuring && !panMode) canvas.style.cursor = r ? 'pointer' : '';
     hooks.onHover(r, e.clientX, e.clientY);
   });
@@ -2487,6 +2870,7 @@ function createScene(canvas, labelsEl, hooks) {
       }
     }
     last0 = now;
+    placePins();
     if ((dimLines && dimLines.visible) || meas) {
       const w = canvas.clientWidth,
         h = canvas.clientHeight;
@@ -2498,6 +2882,61 @@ function createScene(canvas, labelsEl, hooks) {
     }
   }
   requestAnimationFrame(frame);
+  // Posició a la pantalla d'un punt del muntatge, en píxels del llenç
+  const toPx = v => {
+    tmp.copy(v).applyMatrix4(root.matrixWorld).project(camera);
+    return { x: ((tmp.x + 1) / 2) * canvas.clientWidth, y: ((1 - tmp.y) / 2) * canvas.clientHeight, ok: tmp.z < 1 };
+  };
+  function placePins() {
+    const show = ST && ST.showPins && guideStep < 0 && !measuring && !ST.isolate;
+    pinBox && (pinBox.hidden = !show);
+    if (!show) return;
+    const L = pins
+      .map(q => {
+        const it = items.find(x => x.id === q.id);
+        if (!it) return null;
+        const b = it.b,
+          at = V((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, it.role === 'fan' ? (b.z0 + b.z1) / 2 : b.z1).add(offOf(q.id));
+        return { q, ...toPx(at) };
+      })
+      .filter(Boolean);
+    // Si dues marques es trepitgen, se separen el just
+    const gap = canvas.clientWidth < 500 ? 27 : 32;
+    for (let k = 0; k < 6; k++)
+      for (let i = 0; i < L.length; i++)
+        for (let j = i + 1; j < L.length; j++) {
+          const a = L[i],
+            b = L[j],
+            dx = b.x - a.x || 0.1,
+            dy = b.y - a.y || 0.1,
+            d = Math.hypot(dx, dy);
+          if (d < gap) {
+            const m = (gap - d) / 2 / d;
+            a.x -= dx * m;
+            a.y -= dy * m;
+            b.x += dx * m;
+            b.y += dy * m;
+          }
+        }
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight;
+    L.forEach(({ q, x, y, ok }) => {
+      q.el.style.transform = `translate(-50%,-50%) translate(${clamp(x, 16, w - 16).toFixed(1)}px,${clamp(y, 16, h - 16).toFixed(1)}px)`;
+      q.el.style.visibility = ok ? '' : 'hidden';
+    });
+  }
+  // Rectangle que ocupa a la pantalla la peça triada
+  function rectOf(id) {
+    const b = roleBounds(id);
+    if (b.isEmpty()) return null;
+    const P2 = [];
+    for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) {
+      const v = V(x, y, z).project(camera);
+      P2.push([((v.x + 1) / 2) * canvas.clientWidth, ((1 - v.y) / 2) * canvas.clientHeight]);
+    }
+    return { x0: Math.min(...P2.map(q => q[0])), x1: Math.max(...P2.map(q => q[0])), y0: Math.min(...P2.map(q => q[1])), y1: Math.max(...P2.map(q => q[1])) };
+  }
+  let pinBox = null;
   function placeCam() {
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
@@ -2763,6 +3202,17 @@ function createScene(canvas, labelsEl, hooks) {
     exportOBJ,
     get selected() {
       return selected;
+    },
+    get items() {
+      return items;
+    },
+    rectOf,
+    hitList,
+    setPins(el, l) {
+      pinBox = el;
+      pins = l;
+      pins.forEach(q => q.el.classList.toggle('on', q.id === selected));
+      invalidate();
     },
     setGuide(n) {
       guideStep = n;

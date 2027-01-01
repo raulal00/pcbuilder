@@ -158,7 +158,7 @@ function mainPage() {
       const o = find(r, state[r]),
         bad = badOf(r),
         e = eurOf(r);
-      return row('open', r, r, ROLES[r], esc(o.name), `${state.bought[`${r}:${o.id}`] ? '<span class="num hv">Ja la tens</span>' : e ? `<span class="num">${euro(e, 0)}</span>` : ''}${bad ? `<span class="tag num ${bad.level}">${esc(bad.value)}</span>` : ''}`, `part-${r}`);
+      return row('open', r, r, ROLES[r], esc(o.name), `${state.off.includes(r) ? '<span class="tag warn">Treta</span>' : ''}${state.bought[`${r}:${o.id}`] ? '<span class="num hv">Ja la tens</span>' : e ? `<span class="num">${euro(e, 0)}</span>` : ''}${bad ? `<span class="tag num ${bad.level}">${esc(bad.value)}</span>` : ''}`, `part-${r}`);
     }).join('')}</div>
     <div class="grp">
       ${row('place', 'vent', 'vent', 'Ventilació', `${n} ${n === 1 ? 'ventilador' : 'ventiladors'}, ${t.noise} dB`, '')}
@@ -173,7 +173,7 @@ const curCard = r => {
     q = partPrice(r, x),
     bad = P.checks.filter(c => ['crit', 'warn', 'info'].includes(c.level) && c.roles.includes(r) && c.id !== 'est').slice(0, 3),
     ref = x.ref || (r === 'case' && x.psuRef && x.psuRef[1]);
-  return `<div class="cur"><small>La que tens ara</small><h3>${esc(x.name)}</h3><ul>${specs(r, x).map(t => `<li class="num">${esc(t)}</li>`).join('')}</ul>
+  return `${state.off.includes(r) ? `<div class="cur"><p class="why"><span class="tag warn">Treta</span> Has tret aquesta peça del muntatge.</p><div class="row"><button type="button" class="btn pri" data-act="putback" data-v="${r}">Torna-la a posar</button></div></div>` : ''}<div class="cur"><small>La que tens ara</small><h3>${esc(x.name)}</h3><ul>${specs(r, x).map(t => `<li class="num">${esc(t)}</li>`).join('')}</ul>
     ${bad.map(c => `<p class="why"><span class="tag num ${c.level}">${esc(c.value)}</span> ${esc(c.detail)}</p>`).join('')}
     ${x.est.length ? `<p class="note">Deduït per regla: ${x.est.join(', ')}.</p>` : ''}
     ${x.none ? '' : `<p class="cp1">${q.eur ? `<b class="num">${q.kind === 'est' ? 'uns ' : q.kind === 'chip' ? 'des de ' : ''}${euro(q.eur, q.kind === 'est' ? 0 : 2)}</b>${q.where ? ` <span>${esc(q.where)}</span>` : ''}` : '<span>Sense preu localitzat</span>'}${ref && /^https:/.test(ref) ? `<a href="${esc(ref)}" target="_blank" rel="noopener">Fitxa</a>` : ''}</p><p class="cp1">Busca-la a ${shopLinks(x.name).slice(0, 3).map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('')}</p>`}${linkBox(r, x)}${x.none ? '' : `<label class="fit" for="have-${r}"><span>Ja la tinc, no cal comprar-la</span><input type="checkbox" class="chk" id="have-${r}" data-buy="${r}:${esc(x.id)}"${state.bought[`${r}:${x.id}`] ? ' checked' : ''}></label>`}</div>`;
@@ -291,7 +291,7 @@ const ACT_NAV = {
       openRole = v;
       state.seen = true;
     });
-    if (api && v !== 'case') api.select(v === 'cpu' || v === 'storage' ? 'mobo' : v);
+    if (api && v !== 'case') api.select(v === 'storage' ? 'disk:0' : v);
   },
   place: v => {
     openPage(() => {

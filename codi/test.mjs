@@ -3,7 +3,7 @@ import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url
 const dir = path.dirname(fileURLToPath(import.meta.url)), h = fs.readFileSync(path.join(dir, 'out/index.html'), 'utf8');
 const src = h.slice(h.indexOf('const L_CA'), h.indexOf('</script>', h.indexOf('const L_ES'))), code = h.slice(h.indexOf('function PCB(') , h.indexOf('/*#ESCENA#*/')).replace(/^.*\n/, ''); // textos, dades i càlcul
 const { L_CA, L_ES } = new Function(`${src}\nreturn { L_CA, L_ES };`)();
-const F = l => new Function('$T', `${code}\nreturn { DB, CATALOG, PSU_POS, VENT, STOCK, POS_NAME, TEMPLATES, PRICES, PART_ROLES, solve, check, thermal, byId, priceOfPart, ventFit, overlap, spaceFit, hasIgpu, setVisible, applyCat, BASE_CAT, OUT:() => OUT, FULL:() => FULL, PRICE_DATE:() => PRICE_DATE };`)(l), C = F(L_CA);
+const F = l => new Function('$T', `${code}\nreturn { DB, CATALOG, PSU_POS, VENT, STOCK, POS_NAME, TEMPLATES, PRICES, PART_ROLES, cleanMods, fanEntry, modFit, pickItems, solve, check, thermal, byId, priceOfPart, ventFit, overlap, spaceFit, hasIgpu, setVisible, applyCat, BASE_CAT, OUT:() => OUT, FULL:() => FULL, PRICE_DATE:() => PRICE_DATE };`)(l), C = F(L_CA);
 let bad = 0; const T = (n, l) => { console.log(`${l.length ? 'FALLA' : 'Bé   '} ${n}${l.length ? `: ${l.slice(0, 6).join(' · ')}${l.length > 6 ? ` (${l.length})` : ''}` : ''}`); bad += l.length ? 1 : 0; }, num = v => typeof v === 'number' && isFinite(v);
 const all = C.PART_ROLES.flatMap(r => C.CATALOG[r].map(x => [r, x]));
 { const s = new Set(), l = []; all.forEach(([r, x]) => { const k = r + ':' + x.id; if (s.has(k)) l.push(k); s.add(k); }); T(`${all.length} identificadors únics`, l); }
@@ -28,4 +28,13 @@ T('Preus vàlids', all.filter(([r, x]) => !num(C.priceOfPart(r, x).eur)).map(([,
 T('Plantilles', Object.entries(C.TEMPLATES).filter(([k, t]) => (k === 'broken') !== !!C.solve(t).crit).map(([k]) => k));
 { const E = F(L_ES), l = L_CA.length === L_ES.length ? [] : ['taules de mida diferent']; L_ES.forEach((s, k) => { if ((s.match(/\n/g) || []).length < 50 && /\b(amb|peça|caixa|gràfica|dissipador|muntatge)\b/.test(s)) l.push(s.slice(0, 50)); }); for (const k in C.TEMPLATES) { const a = C.solve(C.TEMPLATES[k]), b = E.solve(E.TEMPLATES[k]); if (a.crit !== b.crit || a.warn !== b.warn) l.push(k); } T(`Castellà: ${L_ES.length} textos, mateixos resultats`, l); }
 { const c = C.byId('case', 'ch260'), l = [], q = (w, h, d) => C.spaceFit(c, { w, h, d, kind:'shelf' }).level; if (q(300, 400, 550) !== 'ok' || q(230, 400, 550) !== 'warn' || q(200, 0, 0) !== 'crit') l.push('nivells'); for (const [n, v] of [['AMD Ryzen 5 9600X', true], ['Intel Core i5 14600KF', false], ['Intel Core i3 14100', true]]) { const x = C.CATALOG.cpu.find(x => x.name === n); if (x && C.hasIgpu(x) !== v) l.push(n); } T('Espai disponible i gràfics integrats', l); }
+{ const l = [], base = { ...C.TEMPLATES.matx, case:'ch160p', mobo:'b850m', psuPos:'front', fanSetup:'custom', vent:{ front:[1,120,'in'], rear:[1,120,'out'] } }, p = C.solve(base), f = p.fans.find(x => x.part === 'front'), e = C.fanEntry(f);
+  const go = (q, ps) => C.solve({ ...base, ...(ps ? { psu:ps } : null), mods:C.cleanMods({ on:true, f:{ front:[{ ...e, ...q }] } }) });
+  if (go({}).p === undefined && Math.abs(go({}).fans[0].x0 - f.x0) > 1) l.push('el ventilador no es queda on era');
+  const big = go({ S:140, y:e.y + 10 }); if (!big.checks.some(k => k.id === 'hit' && k.level === 'crit')) l.push('140 sota una font ATX hauria de xocar');
+  const sf = go({ S:140, y:e.y + 10 }, 'sf750'); if (sf.checks.some(k => k.id === 'hit' && k.level === 'crit')) l.push('140 sota una font SFX hauria de cabre');
+  if (!C.solve({ ...base, mods:C.cleanMods({ on:true, p:{ x:-200 } }) }).crit) l.push('font desplaçada no avisa'); if (!C.modFit(big, big.fans.find(x => x.mod === 0), 90)) l.push('no troba lloc');
+  if (!sf.checks.some(k => k.id === 'mods')) {} if (C.cleanMods({ f:{ front:[{ S:999 }, { S:120, x:'a' }] } }).f.front.length !== 1) l.push('neteja');
+  const o = C.solve({ ...base, off:['cooler'] }); if (!o.checks.some(k => k.id === 'off') || C.pickItems(o, ['cooler']).some(i => i.role === 'cooler')) l.push('peces tretes');
+  T('MODS no verificats i peces tretes', l); }
 console.log(bad ? `\n${bad} proves amb problemes.` : '\nTot correcte.'); process.exit(bad ? 1 : 0);

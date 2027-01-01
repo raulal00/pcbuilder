@@ -184,7 +184,7 @@ function renderSteps() {
   else
     mid = `${recCards(k)}<details class="hq" id="st-all"${renderSteps.all ? ' open' : ''}><summary>Totes les opcions</summary>${openRole === k && adding ? addForm() : picker(k)}</details>${k === 'storage' ? disksBlock() : k === 'psu' ? psuBlock() : k === 'fan' ? ventBlock() : ''}`;
   renderHead();
-  $('tab-parts').innerHTML = `<div class="sth"><div><small class="num">Pas ${at + 1} de ${STEPS.length}</small><h2>${title}${INFO[k] ? I(k) : k === 'need' ? I('passos') : ''}</h2></div><button type="button" class="btn" data-act="stend">Surt</button></div>${stepBars()}<div class="stm">${mid}</div>
+  $('tab-parts').innerHTML = `<div class="sth"><div><small class="num">Pas ${at + 1} de ${STEPS.length}</small><h2>${title}${INFO[k] ? I(k) : k === 'need' ? I('passos') : ''}</h2></div><button type="button" class="btn" data-act="stend">Tanca</button></div>${stepBars()}<div class="stm">${mid}</div>
     <div class="stn">${at ? `<button type="button" class="btn" data-act="stgo" data-v="${at - 1}">Enrere</button><p class="num"><b>${euro(B.total, 0)}</b><small>${temps().noise} dB · ${dec(P.m.volume.toFixed(0))} L</small></p>` : '<span></span>'}${last ? '<button type="button" class="btn pri" data-act="stend">Fet</button>' : `<button type="button" class="btn pri" data-act="stnext"${k === 'need' && !state.need.uses.length ? ' disabled' : ''}>${k === 'need' ? 'Comença' : 'Següent'}</button>`}</div>`;
   if (!last && k !== 'need' && !adding) renderOpts(k);
   diskOpts();
@@ -193,7 +193,7 @@ const stepShow = () => {
   const k = stepRole();
   if (!api) return;
   cardOff = true;
-  if (['mobo', 'cooler', 'ram', 'gpu', 'psu', 'fan', 'storage', 'cpu'].includes(k)) api.select(k === 'cpu' || k === 'storage' ? 'mobo' : k);
+  if (['mobo', 'cooler', 'ram', 'gpu', 'psu', 'fan', 'storage', 'cpu'].includes(k)) api.select(k === 'storage' ? 'disk:0' : k);
   else api.select(null);
   if (k === 'end' || k === 'case') api.view('iso');
 };

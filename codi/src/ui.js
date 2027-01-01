@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const KEY = 'pcbuilder3d.v2',
-    VERSION = '7.2';
+    VERSION = '8.0';
   const MANUAL = /*MANUAL*/; // guia de manteniment, també dins del ZIP del projecte
   // Botó (i): obre l'explicació INFO[k]
   const I = k => `<button type="button" class="i" data-act="info" data-v="${k}" aria-label="Què és: ${INFO[k] ? INFO[k][0] : k}">i</button>`;
@@ -46,9 +46,10 @@
     clipPos: 60,
     ground: 'grid',
     lens: 'persp',
-    quality: 'auto'
+    quality: 'auto',
+    showPins: true
   };
-  const CONFIG_KEYS = [...PART_ROLES, 'fan14', 'fanSetup', 'vent', 'stock', 'fanMode', 'aioPos', 'psuPos', 'psuFan', 'trays', 'disks'];
+  const CONFIG_KEYS = [...PART_ROLES, 'fan14', 'fanSetup', 'vent', 'stock', 'fanMode', 'aioPos', 'psuPos', 'psuFan', 'trays', 'disks', 'mods', 'off'];
   const DEFAULTS = {
     ...TEMPLATES.basic, // primera obertura: un equip compacte i assequible
     ...VIEW_DEFAULTS,
@@ -64,6 +65,8 @@
     tab: 'parts',
     doc: DOC_DEFAULT,
     extras: [],
+    mods: null,
+    off: [],
     maxEur: 0,
     help: true,
     txt: 'm',
@@ -94,8 +97,10 @@
       o = {};
     for (const k in c.vent)
       if (Array.isArray(v[k])) {
-        const [n, S, d] = v[k];
-        if (c.vent[k][S] && +n > 0) o[k] = [Math.min(+n || 0, c.vent[k][S]), +S, d === 'out' ? 'out' : 'in'];
+        const [n, S, d, u] = v[k],
+          max = c.vent[k][S],
+          q = Array.isArray(u) ? [...new Set(u.map(Number))].filter(i => i >= 0 && i < max) : null;
+        if (max && +n > 0) o[k] = [q && q.length ? q.length : Math.min(+n || 0, max), +S, d === 'out' ? 'out' : 'in', ...(q && q.length ? [q] : [])];
       }
     return o;
   }
@@ -122,13 +127,15 @@
     s.vent = cleanVent(s.case, rawVent);
     if (s.vent && !Object.keys(s.vent).length && Object.keys(rawVent).length) s.vent = null;
     s.stock = s.stock !== false;
+    s.mods = cleanMods(s.mods);
+    s.off = (Array.isArray(s.off) ? s.off : []).filter((r, i, a) => OFF_ROLES.includes(r) && a.indexOf(r) === i);
     if (s.fanSetup === 'custom' && !s.vent) s.fanSetup = 'std';
     s.builds = (Array.isArray(s.builds) ? s.builds : [])
       .filter(b => b && b.c && typeof b.c === 'object')
       .slice(0, 12)
       .map(b => ({
         n: String(b.n || 'Muntatge').slice(0, 40),
-        c: Object.fromEntries(CONFIG_KEYS.map(k => [k, PART_ROLES.includes(k) ? (byId(k, b.c[k]) || { id: DEFAULTS[k] }).id : k === 'disks' ? cleanDisks(b.c.disks) : (b.c[k] ?? DEFAULTS[k])]))
+        c: Object.fromEntries(CONFIG_KEYS.map(k => [k, PART_ROLES.includes(k) ? (byId(k, b.c[k]) || { id: DEFAULTS[k] }).id : k === 'disks' ? cleanDisks(b.c.disks) : k === 'mods' ? cleanMods(b.c.mods) : k === 'off' ? (Array.isArray(b.c.off) ? b.c.off : []).filter(r => OFF_ROLES.includes(r)) : (b.c[k] ?? DEFAULTS[k])]))
       }));
     const oneOf = (k, o) => {
       if (!Object.prototype.hasOwnProperty.call(o, s[k])) s[k] = DEFAULTS[k];
@@ -241,6 +248,9 @@
   }
   function change(patch, quiet) {
     undo.push(config());
+    const put = state.off.filter(r => !(r in patch)); // triar una peça la torna a posar
+    if (put.length !== state.off.length && !('off' in patch)) patch = { ...patch, off: put };
+    if ('case' in patch && patch.case !== state.case && state.mods && !('mods' in patch)) patch = { ...patch, mods: { on: state.mods.on, f: {}, p: null } };
     if (undo.length > 60) undo.shift();
     redo = [];
     Object.assign(state, patch);
@@ -366,7 +376,7 @@
       ['Placa més gran', { ATX: 'ATX', mATX: 'mATX', ITX: 'Mini-ITX' }, eq('ff')],
       [
         'Font',
-        { floor: 'Sota el faldó', rear: 'Cambra posterior', side: 'Al costat de la placa', front: 'Davant', roof: 'Al sostre' },
+        { floor: 'Sota el carenat', rear: 'Cambra posterior', side: 'Al costat de la placa', front: 'Davant', roof: 'Al sostre' },
         (x, v) => PSU_POS[x.id].some(q => q.wall === v)
       ]
     ],
@@ -471,7 +481,7 @@
   const FORM = {
     case: [
       ['ff', 'Placa més gran que hi entra', S({ ATX: 'ATX', mATX: 'mATX', ITX: 'Mini-ITX' })],
-      ['kind', 'On va la font', S({ 1: 'Sota el faldó, al darrere', 2: 'Cambra posterior', 3: 'Sota el faldó, al davant', 4: 'Penjada al davant, al costat de la placa', 5: 'Al sostre' })],
+      ['kind', 'On va la font', S({ 1: 'Sota el carenat, al darrere', 2: 'Cambra posterior', 3: 'Sota el carenat, al davant', 4: 'Penjada al davant, al costat de la placa', 5: 'Al sostre' })],
       ['L', 'Fons (mm)', N(300, 660, 460)],
       ['W', 'Amplada (mm)', N(150, 360, 230)],
       ['H', 'Alçada (mm)', N(240, 660, 480)],
@@ -710,7 +720,7 @@
       .join('');
     return `<div id="disk-place"><h2>SSD i discos durs${I('discos')}</h2>
     <div class="slots">${cell('Ranures M.2', r.m2, 'ranuresM2')}${cell('Ports SATA', r.sata, 'sata')}${cell('Llocs de 3,5"', r.big, 'badies')}${cell('Llocs de 2,5"', r.small)}</div>
-    ${rows}<p class="note num" style="margin:8px 0 0">En total, ${tbText(r.tb)}.${P.bays.note ? ` ${esc(P.bays.note)}` : ''}${P.bays.trays && P.trays < 2 ? ` Cada safata de sota el faldó dona un lloc de 3,5": ara n'hi ha ${P.trays}.` : ''}</p>
+    ${rows}<p class="note num" style="margin:8px 0 0">En total, ${tbText(r.tb)}.${P.bays.note ? ` ${esc(P.bays.note)}` : ''}${P.bays.trays && P.trays < 2 ? ` Cada safata de sota el carenat dona un lloc de 3,5": ara n'hi ha ${P.trays}.` : ''}</p>
     ${P.bays.trays && r.big.used >= r.big.n && P.trays < 2 ? `<div class="row"><button type="button" class="btn" data-act="trays" data-v="${P.trays + 1}">Posa una safata més</button></div>` : ''}
     <h3 class="sub">Afegeix-ne un altre</h3><div class="scr">${Object.entries(DK_ADD)
       .map(([k, t]) => `<button type="button" class="btn" data-act="dkkind" data-v="${k}" aria-pressed="${DK.kind === k}">${t}</button>`)
@@ -800,7 +810,7 @@
           ])}<p class="note" style="margin-top:8px">Amb ${P.trays === 2 ? 'dues safates' : P.trays ? 'una safata' : 'cap safata'}, la font pot fer fins a ${P.psuMax} mm. La teva en fa ${ps.L}.</p>`
         : ''
     }
-    <div class="row"><button type="button" class="btn" data-act="seepsu">Mostra-la en 3D</button></div>
+    <div class="row"><button type="button" class="btn" data-act="seepsu">Mostra-la en 3D</button></div>${modsBlock('psu')}
     ${c.psuRef ? `<p class="note" style="margin-top:12px">Dades: <a href="${esc(c.psuRef[1])}" target="_blank" rel="noopener">${esc(c.psuRef[0])}</a>${c.ext ? '. Les mides dels marges són aproximades' : ''}</p>` : ''}</div>`;
   }
   // Ventilació: una targeta per a cada ancoratge que la caixa té de veritat
@@ -851,7 +861,7 @@
             .join(' i ')}.</p>`
         : ''
     }
-    ${c.ext ? '<p class="note" style="margin-top:8px">Els ancoratges d\'aquesta caixa s\'han calculat a partir de les mides. Confirma\'ls al manual.</p>' : ''}</div>`;
+    ${modsBlock('vent')}${c.ext ? '<p class="note" style="margin-top:8px">Els ancoratges d\'aquesta caixa s\'han calculat a partir de les mides. Confirma\'ls al manual.</p>' : ''}</div>`;
   }
   const opts = (o, v, dis) =>
     Object.entries(o)
@@ -874,7 +884,7 @@
       <div class="fields" style="margin-top:12px">${sel('sel-lens', 'lens', 'Perspectiva', LENSES, 'lent')}${sel('sel-ground', 'ground', 'On està posat', GROUNDS, 'terra')}</div></div>
     <div>${slide('rng-explode', 'explode', 'Separa les peces', 0, 100, 1, FMT.explode, false, 'separa')}
       <div class="fields" style="margin-top:12px;align-items:end">${sel('sel-clip', 'clipAxis', 'Tall de secció', { none: 'Sense tall', z: 'Des del vidre', x: 'Des del davant', y: 'Des de dalt' }, 'tall')}${slide('rng-clip', 'clipPos', 'Profunditat', 0, 100, 1, FMT.clipPos, state.clipAxis === 'none')}</div></div>
-    <div><h2>Capes${I('capes')}</h2><div class="tg">${t('chk-case', 'showCase', 'Caixa')}${t('chk-glass', 'showGlass', 'Vidre')}${t('chk-front', 'showFront', 'Frontal')}${t('chk-top', 'showTop', 'Sostre')}${t('chk-right', 'showRight', 'Panell dret')}${P.c.shroud ? t('chk-shroud', 'showShroud', 'Faldó de la font') : ''}${t('chk-cables', 'showCables', 'Cables')}${t('chk-sag', 'showAntiSag', 'Suport de gràfica')}</div></div>
+    <div><h2>Capes${I('capes')}</h2><div class="tg">${t('chk-case', 'showCase', 'Caixa')}${t('chk-glass', 'showGlass', 'Vidre')}${t('chk-front', 'showFront', 'Frontal')}${t('chk-top', 'showTop', 'Sostre')}${t('chk-right', 'showRight', 'Panell dret')}${P.c.shroud ? t('chk-shroud', 'showShroud', 'Carenat de la font') : ''}${t('chk-cables', 'showCables', 'Cables')}${t('chk-sag', 'showAntiSag', 'Suport de gràfica')}</div></div>
     <div><h2>Simulació</h2><div class="tg">${t('chk-thermal', 'thermalMode', 'Mapa tèrmic', 'calorMapa')}${t('chk-flow', 'showFlow', "Flux d'aire", 'flux')}${t('chk-aabb', 'showAABB', 'Volums', 'volums')}${t('chk-xray', 'xray', 'Raigs X')}${t('chk-dims', 'showDims', 'Cotes', 'cotes')}${t('chk-spin', 'spin', 'Ventiladors girant')}${t('chk-shadows', 'enableShadows', 'Ombres')}</div></div>
     <div><h2>Aspecte</h2><div class="fields">${sel('sel-theme', 'theme', 'Tema', { auto: 'Automàtic', studio: 'Estudi clar', dark: 'Estudi fosc', blueprint: 'Plànol tècnic' }, 'tema')}${sel('sel-case-finish', 'caseFinish', 'Acabat de la caixa', CASE_FINISHES, 'acabat')}
       ${sel('sel-cable-color', 'cablePalette', 'Funda dels cables', CABLE_PALETTES)}${sel('sel-argb', 'argbMode', 'Llum ARGB', ARGB_PRESETS, 'argb')}${sel('sel-quality', 'quality', 'Qualitat del 3D', QUALITIES, 'qualitat')}${sel('sel-scale-ref', 'scaleRef', 'Compara la mida', SCALE_REFS, 'escala')}</div><p class="note" id="scale-ref-info" style="margin-top:8px">${refInfo()}</p></div>
@@ -1038,7 +1048,7 @@
         x
       };
     };
-    const rows = PART_ROLES.filter(r => r !== 'fan' && !(r === 'gpu' && find('gpu', c.gpu).none)).map(r => row(r, find(r, c[r]), 1)),
+    const rows = PART_ROLES.filter(r => r !== 'fan' && !(c.off || []).includes(r) && !(r === 'gpu' && find('gpu', c.gpu).none)).map(r => row(r, find(r, c[r]), 1)),
       g = new Map();
     // Discos addicionals: els repetits se sumen a la mateixa línia
     p.disks.forEach(({ x }) => {
@@ -1310,6 +1320,7 @@
     }</div>`;
     $('quick').scrollLeft = x;
     $('quick').hidden = guide >= 0 || no3D;
+    $('btn-pins').setAttribute('aria-pressed', state.showPins);
     $('big').title = document.body.classList.contains('big') ? 'Mostra el panell' : 'Amplia la vista';
     // Llegenda del que hi ha activat, i control de separació
     const L = [];
@@ -1353,19 +1364,7 @@
     renderQuick();
   };
   const closeIc = a => `<button type="button" class="ic" data-act="${a}" aria-label="Tanca">${X_IC}</button>`;
-  function renderCard() {
-    const r = api && api.selected,
-      el = $('card');
-    if (!r || guide >= 0 || cardOff) {
-      el.hidden = true;
-      return;
-    }
-    const part = PART_ROLES.includes(r),
-      o = part ? find(r, state[r]) : null,
-      bad = P.checks.find(c => c.level !== 'ok' && c.roles.includes(r));
-    el.innerHTML = `${closeIc('unsel')}<h3>${esc(o ? o.name : ROLES[r])}</h3><p class="num">${r === 'psu' ? esc(`${P.pos.n} · ${fanText(P.pos, P.psuDir).toLowerCase()}`) : o ? esc(spec(r, o)) : `24 pins ${P.len.atx} mm · EPS ${P.len.eps} mm${P.len.gpu ? ` · gràfica ${P.len.gpu} mm` : ''}`}</p>${bad ? `<p><span class="tag ${bad.level}">${esc(bad.title)}: ${esc(bad.value)}</span></p>` : ''}<div class="row">${r === 'psu' ? '<button type="button" class="btn pri" data-act="goplace">Posició</button>' : ''}${part ? `<button type="button" class="btn${r === 'psu' ? '' : ' pri'}" data-act="swap" data-v="${r}">Canvia</button>` : ''}${r === 'psu' ? '' : `<button type="button" class="btn" data-act="zoom" data-v="${r}">Apropa</button>`}<button type="button" class="btn" data-act="iso">${isolate ? 'Mostra-ho tot' : 'Aïlla'}</button></div>`;
-    el.hidden = false;
-  }
+  /*TAP*/
 
   /* ---- guia de muntatge ---- */
   const GUIDE = [
@@ -1479,8 +1478,8 @@
   const ventNow = () => {
     const o = {};
     for (const k in P.plan) {
-      const n = P.fans.filter(f => f.part === k).length;
-      if (n) o[k] = [n, P.plan[k][1], P.plan[k][2]];
+      const u = P.fans.filter(f => f.part === k && f.mod === undefined);
+      if (u.length) o[k] = [u.length, P.plan[k][1], P.plan[k][2], ...(P.plan[k][3] ? [u.map(f => f.slot)] : [])];
     }
     return o;
   };
@@ -1489,6 +1488,7 @@
       m = P.c.vent[k],
       q = v[k] ? [...v[k]] : [0, P.plan[k] ? P.plan[k][1] : m[120] ? 120 : +Object.keys(m)[0], DEF_DIR[k]];
     f(q);
+    if (q[3] && q[3].length !== q[0]) q.length = 3; // amb un altre recompte, els llocs es tornen a repartir
     if (q[0] > 0) v[k] = q;
     else delete v[k];
     keep(() => change({ fanSetup: 'custom', vent: v }));
@@ -1661,7 +1661,7 @@
       if (api) {
         cardOff = true;
         if (d.k === 'case') api.view('iso');
-        else api.select(d.k === 'cpu' || d.k === 'storage' ? 'mobo' : d.k);
+        else api.select(d.k === 'storage' ? 'disk:0' : d.k);
       }
     },
     srun: (v, d) => {
@@ -1673,6 +1673,7 @@
     ...ACT_UPD,
     ...ACT_SHARE,
     ...ACT_NAV,
+    ...ACT_TAP,
     updsrc: () => {
       UPD.open = true;
       ACT.prefs();
@@ -2045,7 +2046,7 @@
     focus: v => {
       if (!v || !api) return;
       cardOff = false;
-      const r = v === 'cpu' ? 'mobo' : v === 'case' ? null : v;
+      const r = v === 'case' ? null : v;
       if (!r) return api.view('iso');
       isolate = false;
       api.applyView(false);
@@ -2182,7 +2183,7 @@
   }, { signal: SIG });
   document.addEventListener('change', e => {
     const d = e.target.dataset;
-    if (needsChange(e) || ownEvent(e) || updEvent(e) || shareEvent(e)) return;
+    if (tapEvent(e) || needsChange(e) || ownEvent(e) || updEvent(e) || shareEvent(e)) return;
     if (d.fil && d.fil !== 'q') {
       const F = fil(d.r),
         v = e.target.value;
@@ -2370,6 +2371,7 @@
     x: () => ACT.tog('xray'),
     c: () => ACT.tog('showDims'),
     m: () => ACT.measure(),
+    p: () => ACT.pins(),
     a: () => ACT.tog('showFlow'),
     t: () => ACT.tog('thermalMode'),
     v: () => ACT.tog('showGlass'),
@@ -2478,13 +2480,26 @@
         onCam: (th, ph) => {
           $('cb').style.transform = `rotateX(${(ph * 57.2958 - 90).toFixed(1)}deg) rotateY(${(-th * 57.2958).toFixed(1)}deg)`;
         },
+        canDrag: canDragItem,
+        onDragMove: (id, d) => {
+          const k = $('tip'),
+            a = ['endavant', 'amunt', 'cap al vidre'];
+          k.hidden = false;
+          k.textContent = d.map((v, i) => (v ? `${a[i]} ${v > 0 ? '+' : '−'}${Math.abs(v)} mm` : '')).filter(Boolean).join(', ') || '0 mm';
+          k.style.transform = 'translate(12px,12px)';
+        },
+        onDrag: (id, d) => {
+          $('tip').hidden = true;
+          cardOff = false;
+          moveBy(id, d);
+        },
         onHover: (r, x, y) => {
           const t = $('tip');
           if (!r) {
             t.hidden = true;
             return;
           }
-          const o = PART_ROLES.includes(r) && r !== 'fan' ? find(r, state[r]).name : ROLES[r];
+          const o = r === 'case' ? find('case', state.case).name : `${itemKind(r)}: ${itemName(r)}`;
           if (t.textContent !== o) t.textContent = o;
           t.hidden = false;
           const b = $('stage').getBoundingClientRect();
@@ -2505,6 +2520,7 @@
     );
     applySkin();
     $('load').hidden = true;
+    initTap();
     renderQuick();
     window.__pc = {
       api,

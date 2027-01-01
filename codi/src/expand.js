@@ -25,7 +25,7 @@ const CASE_REF = [
   ['darkFlash Floatron F1', 'darkFlash: fitxa de la Floatron F1', 'https://darkflash.com/product/floatron-f1']
 ];
 const MK = {
-  // kind 1: font sota el faldó · kind 2: font a la cambra posterior
+  // kind 1: font sota el carenat · kind 2: font a la cambra posterior
   case(o) {
     const k = o.kind || 1, dual = k === 2, hung = k === 4, roof = k === 5 ? 92 : 0, mh = { ATX:305, mATX:244, ITX:170 }[o.ff], feet = dual ? 15 : 20, inner = o.H - 10 - feet - 1.5, glass = o.front === 'g', rearIn = 20;
     const shroud = dual || hung || roof ? 0 : Math.round(Math.max(90, Math.min(105, inner - mh - 14))), topGap = Math.round(roof ? 6 : hung ? Math.min(56, inner - mh - 60) : dual ? Math.max(18, Math.min(62, inner - mh - 55)) : Math.max(8, Math.min(60, inner - shroud - mh - 6)));
@@ -33,10 +33,10 @@ const MK = {
     const rad = roof ? {} : { top:bySize(tl, [240,280,360]) }; if (side) rad.side = nF === 3 ? [240,280,360] : [240]; else if (k === 1 || roof) rad.front = nF === 3 ? [240,280,360] : [240,280];
     const max = o.maxPsu || (dual ? 200 : 180), id = o.id, ref = CASE_REF.find(r => o.name.startsWith(r[0])), sure = t => ref || o.custom ? t : `${t} Posició deduïda: confirma-la al manual abans de comprar.`;
     PSU_POS[id] = [dual ? { id:'rear', n:'Cambra posterior', wall:'rear', y0:27, fan:['out'], max:{ ATX:max }, tip:sure('Darrere la safata, a baix.') }
-      : k === 3 ? { id:'ffloor', n:'Sota el faldó, al davant', wall:'floor', cross:true, fan:['out','in'], max:{ ATX:max }, tip:'De través i al davant, amb els cables cap al panell dret. Al lloc de sempre hi ha dos ventiladors que refreden la gràfica.' }
+      : k === 3 ? { id:'ffloor', n:'Sota el carenat, al davant', wall:'floor', cross:true, fan:['out','in'], max:{ ATX:max }, tip:'De través i al davant, amb els cables cap al panell dret. Al lloc de sempre hi ha dos ventiladors que refreden la gràfica.' }
       : hung ? { id:'hang', n:'Al davant, al costat de la placa', wall:'side', x0:o.L - 162 - rearIn, y1:o.H - 30, fan:['out','in'], max:{ ATX:max, SFX:100, 'SFX-L':130 }, tip:'Penja del sostre, al davant. Ocupa el lloc dels ventiladors davanters de dalt. L\'orientació del ventilador és aproximada.' }
       : roof ? { id:'roof', n:'Al sostre', wall:'roof', fan:['in'], max:{ ATX:max }, tip:'Com a la Torrent gran: a dalt i mirant avall, amb tot el terra lliure.' }
-      : { id:'floor', n:'Sota el faldó', wall:'floor', fan:['out','in'], max:{ ATX:max }, tip:sure('A baix i al darrere.') }];
+      : { id:'floor', n:'Sota el carenat', wall:'floor', fan:['out','in'], max:{ ATX:max }, tip:sure('A baix i al darrere.') }];
     const vF = side ? { side:{ 120:nF, 140:2 } } : { front:{ 120:hung ? 2 : nF, 140:inner - 10 >= 430 && k === 1 ? 3 : 2, ...(roof ? { 180:2 } : null) } };
     return { id, name:o.name, b:o.b, ff:o.ff, ...(o.eatx ? { eatx:true } : null), L:o.L, W:o.W, H:o.H, maxGpu:o.maxGpu, gpuFrontRad:Math.min(o.maxGpu - 27, o.L - 28 - 55), maxCool:o.maxCool, shroud, ...(roof ? { roof, std:['front','rear'] } : null), ...(k === 3 ? { botY:'recess', botX:150 } : null), ...(hung ? { frontLow:true } : null), feet, topGap, rearIn, fanX:Math.min(0, o.L - 28 - o.maxGpu - 30),
       fans:{ front:side ? 0 : nF, rear:1, top:roof ? 0 : nT, bottom:dual || hung ? 3 : k === 1 ? 0 : 2, side:side ? nF : 0 }, rad, vent:{ ...vF, ...(roof ? null : { top:{ 120:nT, 140:2 } }), rear:{ 120:1 }, ...(dual || hung ? { bottom:{ 120:3, 140:2 } } : k === 3 ? { bottom:{ 120:2 } } : roof ? { bottom:{ 120:2, 140:2 } } : null) }, front:{ w:'wood', g:'glass', m:'mesh', p:'plain' }[o.front] || 'mesh', air:{ w:1, m:1, g:.88, p:.85 }[o.front] || 1, color:o.light ? 0xe4e4e0 : 0x1a1b1e, btf:!!o.btf, kind:o.kind, bays:{ big:o.b35 ?? (dual ? 2 : 1), small:o.b25 ?? 2 }, softPsu:!o.maxPsu, psuRef:o.custom ? null : OPENDB,

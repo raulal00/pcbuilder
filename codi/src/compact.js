@@ -23,7 +23,7 @@ CATALOG.case.push(
     fans:{front:0,rear:1,top:2,bottom:3,side:0}, rad:{top:[240]}, front:'mesh', air:1, color:0x1a1b1e, btf:true, bays:{ big:2, small:2, note:'Els dos de 3,5" comparteixen lloc amb dos dels quatre de 2,5".' }, psuRef:['Manual de la Jonsbo D32 PRO','https://www.manualslib.de/manual/1358719/Jonsbo-D32-Pro.html?page=2'] },
   { id:'d31', name:'Jonsbo D31 MESH', ff:'mATX', L:440, W:205, H:363, maxGpu:400, maxCool:168, shroud:0, feet:15, topGap:56, rearIn:12, boardOff:0, frontLow:true, frontX:406,
     fans:{front:1,rear:1,top:3,bottom:3,side:0}, rad:{top:[240,280,360]}, front:'mesh', air:1, color:0x1b1c1f, btf:false, bays:{ big:1, small:2 }, psuRef:['Jonsbo: fitxa de la D31 MESH','https://www.jonsbo.com/en/products/D31meshblack.html'], est:['les alçades de la font i la seva llargada màxima'] },
-  { id:'z20', name:'Jonsbo Z20', ff:'mATX', L:382, W:198, H:335, maxGpu:363, maxCool:163, shroud:0, feet:14, topGap:24, rearIn:8, boardOff:0, topX:2, radT:{ top:60 },
+  { id:'z20', name:'Jonsbo Z20', ff:'mATX', L:382, W:198, H:335, hd:26, maxGpu:363, maxCool:163, shroud:0, feet:14, topGap:24, rearIn:8, boardOff:0, topX:2, radT:{ top:60 },
     fans:{front:0,rear:1,top:2,bottom:2,side:0}, rad:{top:[240]}, front:'mesh', air:1, color:0x1c1d20, btf:false, bays:{ big:1, small:2 }, psuRef:['Jonsplus: fitxa de la Z20','https://www.jonsbo.com/en/products/Z20Black.html'], est:['l\'alçada exacta de la font'] },
   { id:'xtm3', name:'Phanteks XT M3', ff:'mATX', L:460, W:235, H:370, maxGpu:405, gpuOpen:430, maxGpuW:175, maxCool:175, shroud:0, feet:15, topGap:62, rearIn:8, boardOff:0, radT:{ top:60 },
     fans:{front:2,rear:1,top:3,bottom:3,side:0}, rad:{top:[240,360]}, front:'mesh', air:1, color:0x1a1b1e, btf:true, bays:{ big:1, small:2, note:'Els tres suports són darrere la placa.' }, psuRef:['Phanteks: fitxa de l\'XT M3','https://phanteks.com/product/xt-m3-m25-black/'], est:['l\'orientació exacta de la font'] },
@@ -65,13 +65,13 @@ Object.assign(PSU_POS, {
     { id:'high', n:'Davant, alta', wall:'front', x1:418, y1:325, fan:['out','in'], max:{ ATX:220 }, lim:p => ({ gpu:p.L <= 160 ? 400 : 330, top:[240,280] }), tip:'Deixa passar la gràfica llarga per sota. El radiador del sostre queda en 280 mm.' },
     { id:'low', n:'Davant, baixa', wall:'front', x1:418, y1:296, fan:['out','in'], max:{ ATX:220 }, lim:() => ({ gpu:330 }), tip:'Deixa lloc per al radiador de 360 mm, però la gràfica queda limitada a 330 mm.' }],
   z20:[
-    { id:'front', n:'Davant de la placa', wall:'front', x1:368, y1:323, fan:['out','in'], max:{ ATX:180, SFX:100, 'SFX-L':130 }, lim:p => ({ gpu:p.L <= 160 ? 363 : 282 }), tip:'Per a fonts ATX. El fabricant recomana 150 mm o menys amb aire, i 140 amb líquida.' },
-    { id:'side', n:'Al costat de la placa', wall:'side', x0:246, y1:323, flush:true, fan:['out','in'], max:{ SFX:100, 'SFX-L':130 }, tip:'Només SFX o SFX-L, contra el panell dret.' }],
+    { id:'front', n:'Davant de la placa', wall:'front', x1:368, y1:297, fan:['out','in'], max:{ ATX:180, SFX:100, 'SFX-L':130 }, lim:p => ({ gpu:p.L <= 160 ? 363 : 282 }), tip:'Per a fonts ATX. El fabricant recomana 150 mm o menys amb aire, i 140 amb líquida.' },
+    { id:'side', n:'Al costat de la placa', wall:'side', x0:246, y1:297, flush:true, fan:['out','in'], max:{ SFX:100, 'SFX-L':130 }, tip:'Només SFX o SFX-L, contra el panell dret.' }],
   xtm3:[{ id:'side', n:'Al costat de la placa', wall:'side', x0:250, y1:356, fan:['out','in'], max:{ ATX:150, SFX:100, 'SFX-L':130 }, tip:'Penja del sostre, al davant. Deixa tot el terra per a ventiladors.' }],
   d34:[{ id:'rear', n:'Cambra posterior', wall:'rear', x0:4, y0:22, fan:['out'], max:{ ATX:180 }, tip:'Darrere la placa, amagada.' }],
-  h3flow:[{ id:'floor', n:'Sota el faldó', wall:'floor', fan:['out','in'], max:{ ATX:185 }, tip:'S\'hi entra pel lateral dret.' }],
+  h3flow:[{ id:'floor', n:'Sota el carenat', wall:'floor', fan:['out','in'], max:{ ATX:185 }, tip:'S\'hi entra pel lateral dret.' }],
   q300l2:[{ id:'floor', n:'A baix, darrere', wall:'floor', fan:['out','in'], max:{ ATX:160 }, tip:'A terra, sota la gràfica.' }],
-  popmini:[{ id:'floor', n:'Sota el faldó', wall:'floor', fan:['out','in'], max:{ ATX:150 }, tip:'Els discos de 3,5" són al davant, sota el mateix faldó.' }],
+  popmini:[{ id:'floor', n:'Sota el carenat', wall:'floor', fan:['out','in'], max:{ ATX:150 }, tip:'Els discos de 3,5" són al davant, sota el mateix carenat.' }],
   tornano:[{ id:'roof', n:'Al sostre', wall:'roof', fan:['in'], max:{ ATX:200 }, tip:'Com a la Torrent gran: a dalt i mirant avall, amb tot el terra lliure.' }],
   nr200v2:[{ id:'side', n:'Davant de la placa', wall:'side', x0:174, y1:222, flush:true, fan:['out','in'], max:{ SFX:100, 'SFX-L':130 }, tip:'Darrere el frontal. La gràfica passa dreta entre la font i el panell esquerre.' }],
   terra:[{ id:'side', n:'Davant de la placa', wall:'side', z:'glass', x0:180, y1:200, flush:true, fan:['out'], max:{ SFX:100, 'SFX-L':130 }, tip:'A la cambra de la placa. La gràfica queda sola a l\'altra banda de la columna.' }],
@@ -110,7 +110,7 @@ Object.assign(VENT, {
   q58:{ vent:{ top:{ 120:2, 140:2 }, bottom:{ 120:1 } } },
   ridge:{ vent:{ left:{ 120:2, 140:2 } }, inc:{ left:[2,140,'aspect14'] }, leftY:'gpu', leftNote:'Van sobre la gràfica, al panell lateral. Amb ells, el gruix màxim de la gràfica baixa de 82 a 57 mm. El sostre admet tres ventiladors de 80 mm, que aquí no es calculen.' }
 });
-// Discos que admeten les caixes que ja hi eren. A la North, els de 3,5" van a les safates de sota el faldó
+// Discos que admeten les caixes que ja hi eren. A la North, els de 3,5" van a les safates de sota el carenat
 {
   const B = { north:p => ({ big:p.trays, small:2, trays:true }), northxl:p => ({ big:p.trays, small:2, trays:true }), torrent:{ big:2, small:4 }, c3500x:{ big:2, small:2 }, o11evo:{ big:2, small:4 }, ap201:{ big:1, small:3 }, a3:{ big:1, small:3 }, ch260:{ big:1, small:0, note:'Un sol suport, darrere la placa: un disc de 3,5" o un de 2,5".' }, nr200p:{ big:2, small:2, note:'Els de 3,5" van al terra i al davant, i treuen lloc a ventiladors.' } };
   for (const id in B) CATALOG.case.find(c => c.id === id).bays = B[id];

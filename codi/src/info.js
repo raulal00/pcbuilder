@@ -30,6 +30,7 @@ const INFO = {
   psuPlace:['Col·locació de la font', 'Cada caixa té uns llocs concrets per a la font. Segons quin triïs canvien l\'espai per a la gràfica, els radiadors que hi caben i la llargada dels cables. El programa prova totes les posicions i en diu el resultat.', p => `Ara: ${p.pos.n}. Font màxima: ${p.psuMax} mm; la teva fa ${p.ps.L}.`],
   psuFan:['Ventilador de la font', 'Si mira cap a una reixa exterior, la font agafa aire fresc i no afecta la resta. Si mira cap a dins, agafa l\'aire ja escalfat de la caixa: només val la pena si la caixa no té reixa en aquell costat.'],
   trays:['Safates de disc', 'En algunes caixes, les safates per a discos de 3,5" comparteixen espai amb la font. Traient-ne una hi guanyes llargada per a la font i per als cables.'],
+  mods:['MODS no verificats', 'Et deixa posar ventiladors i la font fora del que diu el fabricant: mides que no surten a la fitxa, llocs moguts uns mil·límetres o més ventiladors del compte. El programa comprova amb les mides reals que res no xoqui, i t\'ho diu en vermell si passa. El que no pot saber és si hi ha forats, cargols o un suport que ho aguanti: mesura-ho a la caixa abans de tallar o comprar.'],
   vent:['Ventilació i extracció', 'Només surten els ancoratges que té aquesta caixa, i el botó «+» s\'atura quan amb les teves peces ja no n\'hi cap cap més. El cabal és el que passaria de veritat amb la resistència de reixes i filtres, no el màxim de la fitxa.'],
   ventSetup:['Combinacions fetes', '«De sèrie» són els que porta la caixa. «Mínima» en posa un d\'entrada i un de sortida. «Equilibrada» omple l\'entrada principal i la sortida del darrere. «Màxima» omple tot el que hi cap. «A mida» surt quan canvies alguna posició a mà.'],
   sentit:['Entra o surt', 'El més habitual és que l\'aire entri per davant, per sota o pel costat, i surti per darrere i per dalt, perquè l\'aire calent tendeix a pujar. La cara del ventilador amb els quatre suports és per on surt l\'aire.'],
@@ -129,13 +130,13 @@ const INFO = {
   tall:['Tall de secció', 'Talla el model per un pla, com si el serressis, per veure què passa a dins. Mou la profunditat per avançar el tall.'],
   capes:['Capes', 'Amaga o mostra parts de la caixa. El que no es veu tampoc surt a l\'STL ni a l\'OBJ.'],
   calorMapa:['Mapa tèrmic', 'Pinta cada peça segons la temperatura calculada a Revisa, del blau (30 °C) al vermell (90 °C).'],
-  flux:['Flux d\'aire', 'Els punts blaus són aire que entra i els taronja, aire escalfat que surt. El camí és una il·lustració; els m³/h de Rendiment sí que estan calculats.'],
+  flux:['Flux d\'aire', 'Els punts blaus són aire que entra i els taronja, aire escalfat que surt. El camí és una il·lustració; els m³/h de Revisa sí que estan calculats.'],
   volums:['Volums de xoc', 'Les caixes que fa servir el programa per saber si dues peces es toquen.'],
   cotes:['Cotes', 'Mides de la caixa i marges crítics, en mil·límetres, dibuixats sobre el model.'],
   mesura:['Mesura', 'Toca dos punts del model i en diu la distància en mil·límetres reals. Toca\'n un tercer per començar de nou.'],
   escala:['Compara la mida', 'Posa un objecte conegut al costat del PC, a escala 1:1.'],
   model3d:['Exporta el model', 'L\'STL va bé per a CAD i impressió 3D. L\'OBJ conserva els colors i va dins d\'un ZIP amb el fitxer de materials.'],
-  navega:['Moure\'s pel 3D', 'Arrossega per girar. Pinça o fes servir la roda per apropar. Amb dos dits, el botó dret o la tecla Majúscules, mous l\'enquadrament. Dos tocs a una peça la centren; dos tocs al fons tornen a la vista sencera. El cub gira amb el model i cada cara porta a la seva vista.'],
+  navega:['Moure\'s pel 3D', 'Toca una peça, o la seva marca rodona, per canviar-la o treure-la. Un altre toc al mateix lloc passa a la peça que hi ha al darrere. Arrossega per girar. Pinça o fes servir la roda per apropar. Amb dos dits, el botó dret o la tecla Majúscules, mous l\'enquadrament. Dos tocs a una peça la centren; dos tocs al fons tornen a la vista sencera. El cub gira amb el model i cada cara porta a la seva vista.'],
   // Documents
   seccions:['Què inclou el PDF', 'Tria només les parts que necessitis. Els jocs de dalt són combinacions habituals: per comprar, per muntar o l\'informe tècnic.'],
   dades:['Dades de la portada', 'Títol, nom i notes surten a la primera pàgina. Es queden en aquest navegador.'],
@@ -170,6 +171,8 @@ const HOWTO = [
   ['Muntar un PC des de zero', ['A Munta, prem «Comença de nou»: hi ha el pas a pas, les tres propostes i uns quants exemples.', 'Toca cada peça i tria\'n una altra. Només surten les que encaixen amb la resta.', 'Quan la capçalera digui «Tot encaixa», mira Preu i Revisa.', 'A Desa, guarda la llista de la compra i la guia de muntatge.']],
   ['Comprovar un PC que ja tens', ['Busca cada peça amb la lupa. Si no hi és, afegeix-la amb les mides de la fitxa.', 'A Revisa veuràs què xoca i quins marges queden.', 'A «Fins on el pots ampliar» veuràs quina gràfica o processador hi cabria.', 'Marca «Ja la tinc» a les peces que conserves: Preu et dirà només el que has de comprar.']],
   ['Afegir discos', ['A Munta, obre «SSD i discos» i tria el tipus.', 'L\'etiqueta diu a quina ranura anirà i si perdrà velocitat.', 'Si no hi cap, Revisa diu què falta: ranures, ports o llocs a la caixa.']],
+  ['Canviar una peça des del 3D', ['Toca la peça o la seva marca. També pots triar el processador, encara que el tapi el dissipador.', 'Prem «Canvia» per veure quatre alternatives de preu semblant que encaixen, o «Treu» per treure-la.', 'En un ventilador, tria la mida, el sentit de l\'aire o afegeix-ne un altre al mateix lloc.']],
+  ['Fer un mod que el fabricant no preveu', ['Toca un ventilador o la font i activa «MODS no verificats».', 'Mou-lo amb les fletxes o arrossega\'l, i canvia-li la mida o el gruix. Els números diuen quants mil·límetres hi ha lliures a cada costat.', 'Si surt en vermell, xoca. «Busca-li lloc» el porta al lloc lliure més proper.', '«Oficial» el torna on diu el fabricant.']],
   ['Triar una caixa petita', ['Obre Caixa i, al filtre Estil, tria «mATX baixa» o «Mini-ITX».', 'O escriu-ho a la cerca: «matx blanca fins a 35 l».', 'A Revisa veuràs quins marges queden justos.']],
   ['Baixar temperatures o soroll', ['A Revisa, «Temperatura i soroll», tria l\'ús real i la temperatura de casa.', 'A Munta, Ventilació, prova «Busca la millor combinació».', 'Compara-ho amb el muntatge desat abans del canvi.']]
 ];
